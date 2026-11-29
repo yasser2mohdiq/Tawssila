@@ -7,6 +7,7 @@ export const routes: Routes = [
   { path: 'register', loadComponent: () => import('./features/auth/register/register').then(m => m.Register) },
   { path: 'forgot-password', loadComponent: () => import('./features/auth/forgot-password/forgot-password').then(m => m.ForgotPassword) },
   { path: 'tracking', loadComponent: () => import('./features/tracking/public-tracking/public-tracking').then(m => m.PublicTracking) },
+  { path: 'tracking/:trackingNumber', loadComponent: () => import('./features/tracking/public-tracking/public-tracking').then(m => m.PublicTracking) },
   { path: '', canActivate: [authGuard], loadComponent: () => import('./core/layout/main-layout/main-layout').then(m => m.MainLayout), children: [
     { path: 'admin/dashboard', canActivate: [roleGuard], data: { roles: ['ADMIN', 'GESTIONNAIRE'] }, loadComponent: () => import('./features/admin/dashboard/dashboard').then(m => m.Dashboard) },
     { path: 'driver/my-tours', canActivate: [roleGuard], data: { roles: ['LIVREUR'] }, loadComponent: () => import('./features/driver/my-tours/my-tours').then(m => m.MyTours) },

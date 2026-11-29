@@ -1,1 +1,23 @@
-<p>public-tracking works!</p>
+<main class="tracking-page">
+  <header class="topbar"><a class="brand" routerLink="/tracking"><span class="brand-icon"><mat-icon>local_shipping</mat-icon></span><span>Tawssila</span></a><a class="staff-link" routerLink="/login">Se connecter <mat-icon>arrow_forward</mat-icon></a></header>
+  <section class="hero">
+    <div class="hero-copy"><span class="eyebrow">VOTRE COLIS, EN TOUTE TRANSPARENCE</span><h1>Le suivi de votre envoi,<br><span>en un instant.</span></h1><p>Retrouvez les dernières nouvelles de votre livraison grâce à votre numéro de suivi.</p>
+      <form class="search-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <label for="tracking-number">Numéro de suivi</label>
+        <div class="search-row"><mat-form-field appearance="outline"><mat-icon matPrefix>qr_code_2</mat-icon><input id="tracking-number" matInput formControlName="trackingNumber" placeholder="TWS-2026-0001" autocomplete="off" (input)="normalizeTrackingNumber($event)">@if (form.controls.trackingNumber.touched && form.controls.trackingNumber.hasError('required')) { <mat-error>Le numéro de suivi est obligatoire.</mat-error> } @else if (form.controls.trackingNumber.touched && form.controls.trackingNumber.hasError('pattern')) { <mat-error>Format attendu : TWS-2026-0001</mat-error> }</mat-form-field><button mat-flat-button type="submit"><span>Suivre</span><mat-icon>arrow_forward</mat-icon></button></div>
+        <small><mat-icon>lock</mat-icon>Vos informations de livraison restent confidentielles.</small>
+      </form>
+    </div>
+    <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="parcel-illustration"><mat-icon>inventory_2</mat-icon><span class="parcel-label">TWS</span></div><div class="route route-a"><span></span><i></i></div><div class="route route-b"><span></span><i></i></div><div class="pin pin-start"><mat-icon>place</mat-icon></div><div class="pin pin-end"><mat-icon>place</mat-icon></div><div class="sparkle sparkle-one">✦</div><div class="sparkle sparkle-two">✦</div></div>
+  </section>
+  <section class="result-area" aria-live="polite">
+    @if (loading()) { <app-loading-spinner label="Recherche de votre colis…" /> }
+    @else if (searched() && !parcel()) { <app-empty-state icon="search_off" title="Colis introuvable" message="Vérifiez votre numéro de suivi et réessayez."><button mat-stroked-button type="button" (click)="retry()">Réessayer</button></app-empty-state> }
+    @else if (parcel(); as colis) {
+      <app-page-header title="Suivi du colis" subtitle="Retrouvez ici toutes les étapes de votre livraison." />
+      <article class="summary-card"><div class="summary-top"><div><span class="field-label">NUMÉRO DE SUIVI</span><strong class="tracking-number">{{ colis.trackingNumber }}</strong></div><app-status-chip [status]="colis.statut" [label]="labelFor(colis.statut)" /></div><div class="summary-details"><div><span class="field-label">EXPÉDITEUR</span><strong>{{ colis.expediteur.adresses[0]?.ville }}</strong></div><mat-icon>east</mat-icon><div><span class="field-label">DESTINATAIRE</span><strong>{{ colis.destinataire.adresses[0]?.ville }}</strong></div><div class="created-date"><span class="field-label">DATE D’ENVOI</span><strong>{{ colis.dateCreation | date:'d MMM y, HH:mm':'':'fr' }}</strong></div></div></article>
+      <article class="timeline-card"><div class="timeline-heading"><div><h2>Historique de livraison</h2><p>Les étapes de votre colis, de son départ à sa destination.</p></div><mat-icon>route</mat-icon></div><ol class="timeline">@for (step of timeline(); track step.statut) { <li [class.completed]="step.completed" [class.current]="step.current" [class.future]="step.future" [class.special]="isSpecial(step.statut)"><div class="step-marker">@if (step.completed) { <mat-icon>check</mat-icon> } @else if (step.current && isSpecial(step.statut)) { <mat-icon>priority_high</mat-icon> } @else if (step.current) { <span></span> } @else { <span></span> }</div><div class="step-content"><div class="step-title"><strong>{{ labelFor(step.statut) }}</strong>@if (step.history) { <time>{{ step.history.date | date:'d MMM y, HH:mm':'':'fr' }}</time> }</div>@if (step.history?.commentaire) { <p>{{ step.history?.commentaire }}</p> }</div></li> }</ol></article>
+    }
+  </section>
+  <footer>Une question sur votre livraison ? <a routerLink="/login">Connectez-vous à votre espace client</a></footer>
+</main>
