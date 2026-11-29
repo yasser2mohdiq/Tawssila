@@ -1,7 +1,5 @@
-import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { Observable, delay, map, of } from 'rxjs';
-import { environment } from '../../../environments/environment';
 import { Colis, HistoriqueStatut, Statut } from '../models/entities';
 
 const parcours: Statut[] = ['EN_ATTENTE', 'CONFIRME', 'PRIS_EN_CHARGE', 'EN_TRANSIT', 'EN_COURS_DE_LIVRAISON', 'LIVRE'];
@@ -13,12 +11,7 @@ const libelles: Record<Statut, string> = {
 
 @Injectable({ providedIn: 'root' })
 export class Tracking {
-  private readonly http = inject(HttpClient);
-
   getByTrackingNumber(trackingNumber: string): Observable<Colis | null> {
-    if (!environment.USE_MOCK) {
-      return this.http.get<Colis>(`${environment.apiUrl}/tracking/${encodeURIComponent(trackingNumber)}`);
-    }
     const match = /^TWS-2026-(\d{4})$/.exec(trackingNumber);
     const index = match ? Number(match[1]) : 0;
     if (index < 1 || index > statutsDemo.length) return of(null).pipe(delay(500));
