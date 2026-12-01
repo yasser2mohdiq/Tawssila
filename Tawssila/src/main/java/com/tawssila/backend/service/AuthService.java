@@ -94,6 +94,25 @@ public class AuthService {
         return toUserResponse(utilisateur);
     }
 
+    @Transactional(readOnly = true)
+    public java.util.List<UserResponse> listUsers() {
+        return utilisateurRepository.findAll().stream()
+                .map(this::toUserResponse)
+                .toList();
+    }
+
+    @Transactional
+    public UserResponse setUserActive(Long id, boolean actif, String currentEmail) {
+        Utilisateur utilisateur = utilisateurRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable: " + id));
+        if (utilisateur.getEmail().equals(currentEmail) && !actif) {
+            throw new InvalidRoleException("Vous ne pouvez pas désactiver votre propre compte");
+        }
+        utilisateur.setActif(actif);
+        utilisateurRepository.save(utilisateur);
+        return toUserResponse(utilisateur);
+    }
+
     private void ensureEmailAvailable(String email) {
         if (utilisateurRepository.existsByEmail(email)) {
             throw new EmailAlreadyUsedException(email);
