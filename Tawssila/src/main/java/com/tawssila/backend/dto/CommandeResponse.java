@@ -1,6 +1,8 @@
 package com.tawssila.backend.dto;
 
+import com.tawssila.backend.enums.ModePaiement;
 import com.tawssila.backend.enums.StatutCommande;
+import com.tawssila.backend.enums.StatutPaiement;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -22,6 +24,8 @@ public record CommandeResponse(
         Instant assigneeLe,
         Instant demarreeLe,
         Instant livreeLe,
-        Instant annuleeLe
+        Instant annuleeLe,
+        ModePaiement modePaiement,
+        StatutPaiement statutPaiement
 ) {
 }

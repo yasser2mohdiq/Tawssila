@@ -3,16 +3,23 @@ package com.tawssila.backend.service;
 import com.tawssila.backend.dto.AssignCommandeRequest;
 import com.tawssila.backend.dto.CommandeResponse;
 import com.tawssila.backend.dto.CreateCommandeRequest;
+import com.tawssila.backend.dto.HistoriqueStatutResponse;
 import com.tawssila.backend.entity.Client;
 import com.tawssila.backend.entity.Commande;
+import com.tawssila.backend.entity.HistoriqueStatut;
 import com.tawssila.backend.entity.Livreur;
+import com.tawssila.backend.entity.Paiement;
 import com.tawssila.backend.entity.Zone;
+import com.tawssila.backend.enums.ModePaiement;
 import com.tawssila.backend.enums.StatutCommande;
+import com.tawssila.backend.enums.StatutPaiement;
 import com.tawssila.backend.exception.InvalidCommandeStateException;
 import com.tawssila.backend.exception.ResourceNotFoundException;
 import com.tawssila.backend.repository.ClientRepository;
 import com.tawssila.backend.repository.CommandeRepository;
+import com.tawssila.backend.repository.HistoriqueStatutRepository;
 import com.tawssila.backend.repository.LivreurRepository;
+import com.tawssila.backend.repository.PaiementRepository;
 import com.tawssila.backend.repository.ZoneRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,6 +36,8 @@ public class CommandeService {
     private final ClientRepository clientRepository;
     private final LivreurRepository livreurRepository;
     private final ZoneRepository zoneRepository;
+    private final HistoriqueStatutRepository historiqueStatutRepository;
+    private final PaiementRepository paiementRepository;
 
     @Transactional
     public CommandeResponse creer(String clientEmail, CreateCommandeRequest request) {
@@ -45,7 +54,10 @@ public class CommandeService {
         commande.setTarif(zone.getTarifBase());
         commande.setStatut(StatutCommande.CREEE);
 
-        return toResponse(commandeRepository.save(commande));
+        Commande saved = commandeRepository.save(commande);
+        recordHistorique(saved, StatutCommande.CREEE, "Commande créée");
+        creerPaiement(saved, request.modePaiement());
+        return toResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -79,6 +91,8 @@ public class CommandeService {
 
         commande.setStatut(StatutCommande.ANNULEE);
         commande.setAnnuleeLe(Instant.now());
+        recordHistorique(commande, StatutCommande.ANNULEE, "Annulée par le client");
+        majPaiementAnnulation(commande);
         return toResponse(commande);
     }
 
@@ -118,6 +132,7 @@ public class CommandeService {
         commande.setLivreur(livreur);
         commande.setStatut(StatutCommande.ASSIGNEE);
         commande.setAssigneeLe(Instant.now());
+        recordHistorique(commande, StatutCommande.ASSIGNEE, "Assignée au livreur " + livreur.getNom());
         return toResponse(commande);
     }
 
@@ -138,6 +153,7 @@ public class CommandeService {
         }
         commande.setStatut(StatutCommande.EN_COURS);
         commande.setDemarreeLe(Instant.now());
+        recordHistorique(commande, StatutCommande.EN_COURS, "Livraison démarrée");
         return toResponse(commande);
     }
 
@@ -151,7 +167,58 @@ public class CommandeService {
         commande.setStatut(StatutCommande.LIVREE);
         commande.setLivreeLe(Instant.now());
         commande.getLivreur().setDisponible(true);
+        recordHistorique(commande, StatutCommande.LIVREE, "Colis livré");
+        marquerPaiementPaye(commande);
         return toResponse(commande);
+    }
+
+    @Transactional(readOnly = true)
+    public List<HistoriqueStatutResponse> historique(Long commandeId) {
+        findCommande(commandeId);
+        return historiqueStatutRepository.findByCommandeIdOrderByCreatedAtAsc(commandeId).stream()
+                .map(h -> new HistoriqueStatutResponse(h.getId(), h.getStatut(), h.getCommentaire(), h.getCreatedAt()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<HistoriqueStatutResponse> historiquePourClient(String clientEmail, Long commandeId) {
+        Commande commande = findCommande(commandeId);
+        ensureClientOwner(commande, clientEmail);
+        return historiqueStatutRepository.findByCommandeIdOrderByCreatedAtAsc(commandeId).stream()
+                .map(h -> new HistoriqueStatutResponse(h.getId(), h.getStatut(), h.getCommentaire(), h.getCreatedAt()))
+                .toList();
+    }
+
+    private void recordHistorique(Commande commande, StatutCommande statut, String commentaire) {
+        HistoriqueStatut h = new HistoriqueStatut();
+        h.setCommande(commande);
+        h.setStatut(statut);
+        h.setCommentaire(commentaire);
+        historiqueStatutRepository.save(h);
+    }
+
+    private void creerPaiement(Commande commande, ModePaiement mode) {
+        Paiement paiement = new Paiement();
+        paiement.setCommande(commande);
+        paiement.setMode(mode != null ? mode : ModePaiement.COD);
+        paiement.setStatut(StatutPaiement.IMPAYE);
+        paiement.setMontant(commande.getTarif());
+        paiementRepository.save(paiement);
+    }
+
+    private void marquerPaiementPaye(Commande commande) {
+        paiementRepository.findByCommandeId(commande.getId()).ifPresent(p -> {
+            p.setStatut(StatutPaiement.PAYE);
+            p.setPayeLe(Instant.now());
+            paiementRepository.save(p);
+        });
+    }
+
+    private void majPaiementAnnulation(Commande commande) {
+        paiementRepository.findByCommandeId(commande.getId()).ifPresent(p -> {
+            p.setStatut(p.getStatut() == StatutPaiement.PAYE ? StatutPaiement.REMBOURSE : StatutPaiement.ANNULE);
+            paiementRepository.save(p);
+        });
     }
 
     private Commande findCommandePourLivreur(String livreurEmail, Long commandeId) {
@@ -209,7 +276,11 @@ public class CommandeService {
                 commande.getAssigneeLe(),
                 commande.getDemarreeLe(),
                 commande.getLivreeLe(),
-                commande.getAnnuleeLe()
+                commande.getAnnuleeLe(),
+                paiementRepository.findByCommandeId(commande.getId())
+                        .map(Paiement::getMode).orElse(null),
+                paiementRepository.findByCommandeId(commande.getId())
+                        .map(Paiement::getStatut).orElse(null)
         );
     }
 }

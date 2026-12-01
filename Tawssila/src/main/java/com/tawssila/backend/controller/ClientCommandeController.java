@@ -2,6 +2,7 @@ package com.tawssila.backend.controller;
 
 import com.tawssila.backend.dto.CommandeResponse;
 import com.tawssila.backend.dto.CreateCommandeRequest;
+import com.tawssila.backend.dto.HistoriqueStatutResponse;
 import com.tawssila.backend.service.CommandeService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -40,5 +41,10 @@ public class ClientCommandeController {
     @PostMapping("/{id}/annuler")
     public CommandeResponse annuler(Authentication authentication, @PathVariable Long id) {
         return commandeService.annulerParClient(authentication.getName(), id);
+    }
+
+    @GetMapping("/{id}/historique")
+    public List<HistoriqueStatutResponse> historique(Authentication authentication, @PathVariable Long id) {
+        return commandeService.historiquePourClient(authentication.getName(), id);
     }
 }
