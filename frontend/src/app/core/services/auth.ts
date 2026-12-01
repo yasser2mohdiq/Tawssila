@@ -2,14 +2,12 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of, delay, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { User, UserRole } from '../models/user';
-
-interface AuthResponse { token: string; email: string; nom: string; role: UserRole; }
+import { AuthResponse, User, UserRole } from '../models/user';
 
 @Injectable({ providedIn: 'root' })
 export class Auth {
+  readonly tokenKey = 'tawssila.token';
   private readonly storageKey = 'tawssila.user';
-  private readonly tokenKey = 'tawssila.token';
   private readonly currentUser = signal<User | null>(this.readUser());
   readonly user = this.currentUser.asReadonly();
   readonly isAuthenticated = computed(() => this.currentUser() !== null && (environment.USE_MOCK || localStorage.getItem(this.tokenKey) !== null));
