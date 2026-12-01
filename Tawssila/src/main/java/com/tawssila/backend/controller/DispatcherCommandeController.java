@@ -2,6 +2,7 @@ package com.tawssila.backend.controller;
 
 import com.tawssila.backend.dto.AssignCommandeRequest;
 import com.tawssila.backend.dto.CommandeResponse;
+import com.tawssila.backend.dto.HistoriqueStatutResponse;
 import com.tawssila.backend.enums.StatutCommande;
 import com.tawssila.backend.service.CommandeService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -31,5 +32,10 @@ public class DispatcherCommandeController {
     public CommandeResponse assigner(@PathVariable Long id,
                                      @Valid @RequestBody AssignCommandeRequest request) {
         return commandeService.assigner(id, request);
+    }
+
+    @GetMapping("/{id}/historique")
+    public List<HistoriqueStatutResponse> historique(@PathVariable Long id) {
+        return commandeService.historique(id);
     }
 }
