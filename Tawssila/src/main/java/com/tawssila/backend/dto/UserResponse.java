@@ -6,6 +6,7 @@ public record UserResponse(
         String nom,
         String telephone,
         String role,
-        boolean actif
+        boolean actif,
+        boolean emailVerifie
 ) {
 }

@@ -39,6 +39,7 @@ public class CommandeService {
     private final HistoriqueStatutRepository historiqueStatutRepository;
     private final PaiementRepository paiementRepository;
     private final NotificationService notificationService;
+    private final StatsLivreurService statsLivreurService;
 
     @Transactional
     public CommandeResponse creer(String clientEmail, CreateCommandeRequest request) {
@@ -180,6 +181,7 @@ public class CommandeService {
         commande.getLivreur().setDisponible(true);
         recordHistorique(commande, StatutCommande.LIVREE, "Colis livré");
         marquerPaiementPaye(commande);
+        statsLivreurService.incrementerLivraison(commande.getLivreur());
         notificationService.notifier(commande.getClient(), "COMMANDE_LIVREE",
                 "Votre commande #" + commande.getId() + " a été livrée");
         return toResponse(commande);
@@ -285,6 +287,13 @@ public class CommandeService {
                 .orElseThrow(() -> new ResourceNotFoundException("Livreur introuvable"));
     }
 
+    private java.math.BigDecimal calculerTarif(Zone zone, java.math.BigDecimal distanceKm) {
+        if (distanceKm != null && zone.getPrixParKm() != null) {
+            return zone.getTarifBase().add(zone.getPrixParKm().multiply(distanceKm));
+        }
+        return zone.getTarifBase();
+    }
+
     private static String blankToNull(String value) {
         if (value == null || value.isBlank()) {
             return null;
@@ -307,6 +316,7 @@ public class CommandeService {
                 commande.getTrackingNumber(),
                 commande.getStatut(),
                 commande.getTarif(),
+                commande.getDistanceKm(),
                 commande.getCreeLe(),
                 commande.getAssigneeLe(),
                 commande.getDemarreeLe(),

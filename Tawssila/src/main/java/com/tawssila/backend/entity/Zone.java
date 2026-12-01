@@ -16,4 +16,7 @@ public class Zone {
 
     @Column(nullable = false)
     private BigDecimal tarifBase;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal prixParKm;
 }

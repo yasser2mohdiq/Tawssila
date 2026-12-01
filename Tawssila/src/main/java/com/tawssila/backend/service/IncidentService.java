@@ -26,6 +26,7 @@ public class IncidentService {
     private final CommandeRepository commandeRepository;
     private final LivreurRepository livreurRepository;
     private final NotificationService notificationService;
+    private final StatsLivreurService statsLivreurService;
 
     @Transactional
     public IncidentResponse declarerParLivreur(String livreurEmail, Long commandeId, IncidentRequest request) {
@@ -49,6 +50,7 @@ public class IncidentService {
         incident.setType(request.type());
         incident.setDescription(request.description());
         Incident saved = incidentRepository.save(incident);
+        statsLivreurService.incrementerEchec(livreur);
         notificationService.notifier(commande.getClient(), "INCIDENT",
                 "Un incident a été signalé sur votre commande #" + commande.getId() + " (" + request.type() + ")");
         return toResponse(saved);
