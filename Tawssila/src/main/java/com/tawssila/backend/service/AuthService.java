@@ -3,12 +3,14 @@ package com.tawssila.backend.service;
 import com.tawssila.backend.dto.*;
 import com.tawssila.backend.entity.Client;
 import com.tawssila.backend.entity.Livreur;
+import com.tawssila.backend.entity.PasswordResetToken;
 import com.tawssila.backend.entity.Role;
 import com.tawssila.backend.entity.Utilisateur;
 import com.tawssila.backend.enums.RoleNom;
 import com.tawssila.backend.exception.EmailAlreadyUsedException;
 import com.tawssila.backend.exception.InvalidRoleException;
 import com.tawssila.backend.exception.ResourceNotFoundException;
+import com.tawssila.backend.repository.PasswordResetTokenRepository;
 import com.tawssila.backend.repository.RoleRepository;
 import com.tawssila.backend.repository.UtilisateurRepository;
 import com.tawssila.backend.security.JwtService;
@@ -19,6 +21,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -28,6 +34,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -111,6 +118,37 @@ public class AuthService {
         utilisateur.setActif(actif);
         utilisateurRepository.save(utilisateur);
         return toUserResponse(utilisateur);
+    }
+
+    @Transactional
+    public ForgotPasswordResponse forgotPassword(ForgotPasswordRequest request) {
+        return utilisateurRepository.findByEmail(request.email())
+                .map(u -> {
+                    PasswordResetToken t = new PasswordResetToken();
+                    t.setUtilisateur(u);
+                    t.setToken(UUID.randomUUID().toString().replace("-", ""));
+                    t.setExpiresAt(Instant.now().plus(Duration.ofHours(1)));
+                    passwordResetTokenRepository.save(t);
+                    return new ForgotPasswordResponse(
+                            "Si le compte existe, un lien de réinitialisation a été envoyé",
+                            t.getToken());
+                })
+                .orElseGet(() -> new ForgotPasswordResponse(
+                        "Si le compte existe, un lien de réinitialisation a été envoyé", null));
+    }
+
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        PasswordResetToken t = passwordResetTokenRepository.findByToken(request.token())
+                .orElseThrow(() -> new ResourceNotFoundException("Token invalide"));
+        if (t.isUsed() || t.getExpiresAt().isBefore(Instant.now())) {
+            throw new InvalidRoleException("Token expiré ou déjà utilisé");
+        }
+        Utilisateur u = t.getUtilisateur();
+        u.setMotDePasse(passwordEncoder.encode(request.motDePasse()));
+        utilisateurRepository.save(u);
+        t.setUsed(true);
+        passwordResetTokenRepository.save(t);
     }
 
     private void ensureEmailAvailable(String email) {

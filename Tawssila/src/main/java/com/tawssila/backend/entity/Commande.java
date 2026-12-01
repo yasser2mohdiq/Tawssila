@@ -50,6 +50,9 @@ public class Commande {
     @Column(nullable = false, updatable = false)
     private Instant creeLe;
 
+    @Column(unique = true, length = 20)
+    private String trackingNumber;
+
     private Instant assigneeLe;
     private Instant demarreeLe;
     private Instant livreeLe;
@@ -62,6 +65,10 @@ public class Commande {
         }
         if (statut == null) {
             statut = StatutCommande.CREEE;
+        }
+        if (trackingNumber == null || trackingNumber.isBlank()) {
+            trackingNumber = "TAW-" + java.util.UUID.randomUUID().toString()
+                    .replace("-", "").substring(0, 10).toUpperCase();
         }
     }
 }

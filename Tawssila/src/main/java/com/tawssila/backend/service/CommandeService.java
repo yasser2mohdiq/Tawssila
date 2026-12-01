@@ -38,6 +38,7 @@ public class CommandeService {
     private final ZoneRepository zoneRepository;
     private final HistoriqueStatutRepository historiqueStatutRepository;
     private final PaiementRepository paiementRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public CommandeResponse creer(String clientEmail, CreateCommandeRequest request) {
@@ -93,6 +94,10 @@ public class CommandeService {
         commande.setAnnuleeLe(Instant.now());
         recordHistorique(commande, StatutCommande.ANNULEE, "Annulée par le client");
         majPaiementAnnulation(commande);
+        if (commande.getLivreur() != null) {
+            notificationService.notifier(commande.getLivreur(), "COMMANDE_ANNULEE",
+                    "La commande #" + commande.getId() + " a été annulée par le client");
+        }
         return toResponse(commande);
     }
 
@@ -133,6 +138,10 @@ public class CommandeService {
         commande.setStatut(StatutCommande.ASSIGNEE);
         commande.setAssigneeLe(Instant.now());
         recordHistorique(commande, StatutCommande.ASSIGNEE, "Assignée au livreur " + livreur.getNom());
+        notificationService.notifier(commande.getClient(), "COMMANDE_ASSIGNEE",
+                "Votre commande #" + commande.getId() + " a été assignée à " + livreur.getNom());
+        notificationService.notifier(livreur, "COMMANDE_ASSIGNEE",
+                "Nouvelle livraison assignée: commande #" + commande.getId());
         return toResponse(commande);
     }
 
@@ -154,6 +163,8 @@ public class CommandeService {
         commande.setStatut(StatutCommande.EN_COURS);
         commande.setDemarreeLe(Instant.now());
         recordHistorique(commande, StatutCommande.EN_COURS, "Livraison démarrée");
+        notificationService.notifier(commande.getClient(), "COMMANDE_EN_COURS",
+                "La livraison de votre commande #" + commande.getId() + " a démarré");
         return toResponse(commande);
     }
 
@@ -169,6 +180,8 @@ public class CommandeService {
         commande.getLivreur().setDisponible(true);
         recordHistorique(commande, StatutCommande.LIVREE, "Colis livré");
         marquerPaiementPaye(commande);
+        notificationService.notifier(commande.getClient(), "COMMANDE_LIVREE",
+                "Votre commande #" + commande.getId() + " a été livrée");
         return toResponse(commande);
     }
 
@@ -187,6 +200,27 @@ public class CommandeService {
         return historiqueStatutRepository.findByCommandeIdOrderByCreatedAtAsc(commandeId).stream()
                 .map(h -> new HistoriqueStatutResponse(h.getId(), h.getStatut(), h.getCommentaire(), h.getCreatedAt()))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public com.tawssila.backend.dto.TrackingResponse suiviPublic(String trackingNumber) {
+        Commande commande = commandeRepository.findByTrackingNumber(trackingNumber)
+                .orElseThrow(() -> new ResourceNotFoundException("Commande introuvable"));
+        List<HistoriqueStatutResponse> historique = historiqueStatutRepository
+                .findByCommandeIdOrderByCreatedAtAsc(commande.getId()).stream()
+                .map(h -> new HistoriqueStatutResponse(h.getId(), h.getStatut(), h.getCommentaire(), h.getCreatedAt()))
+                .toList();
+        return new com.tawssila.backend.dto.TrackingResponse(
+                commande.getTrackingNumber(),
+                commande.getStatut(),
+                commande.getZone().getNom(),
+                commande.getCreeLe(),
+                commande.getAssigneeLe(),
+                commande.getDemarreeLe(),
+                commande.getLivreeLe(),
+                commande.getAnnuleeLe(),
+                historique
+        );
     }
 
     private void recordHistorique(Commande commande, StatutCommande statut, String commentaire) {
@@ -270,6 +304,7 @@ public class CommandeService {
                 commande.getAdresseDepart(),
                 commande.getAdresseArrivee(),
                 commande.getDescription(),
+                commande.getTrackingNumber(),
                 commande.getStatut(),
                 commande.getTarif(),
                 commande.getCreeLe(),

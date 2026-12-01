@@ -11,6 +11,7 @@ import com.tawssila.backend.exception.ResourceNotFoundException;
 import com.tawssila.backend.repository.CommandeRepository;
 import com.tawssila.backend.repository.IncidentRepository;
 import com.tawssila.backend.repository.LivreurRepository;
+import com.tawssila.backend.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,7 @@ public class IncidentService {
     private final IncidentRepository incidentRepository;
     private final CommandeRepository commandeRepository;
     private final LivreurRepository livreurRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public IncidentResponse declarerParLivreur(String livreurEmail, Long commandeId, IncidentRequest request) {
@@ -46,7 +48,10 @@ public class IncidentService {
         incident.setLivreur(livreur);
         incident.setType(request.type());
         incident.setDescription(request.description());
-        return toResponse(incidentRepository.save(incident));
+        Incident saved = incidentRepository.save(incident);
+        notificationService.notifier(commande.getClient(), "INCIDENT",
+                "Un incident a été signalé sur votre commande #" + commande.getId() + " (" + request.type() + ")");
+        return toResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -68,7 +73,12 @@ public class IncidentService {
         Incident incident = incidentRepository.findById(incidentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Incident introuvable: " + incidentId));
         incident.setReprogrammeLe(request.reprogrammeLe());
-        return toResponse(incidentRepository.save(incident));
+        Incident saved = incidentRepository.save(incident);
+        if (incident.getLivreur() != null) {
+            notificationService.notifier(incident.getLivreur(), "REPROGRAMMATION",
+                    "La commande #" + incident.getCommande().getId() + " est reprogrammée au " + request.reprogrammeLe());
+        }
+        return toResponse(saved);
     }
 
     private IncidentResponse toResponse(Incident i) {

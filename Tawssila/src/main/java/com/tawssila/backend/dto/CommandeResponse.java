@@ -18,6 +18,7 @@ public record CommandeResponse(
         String adresseDepart,
         String adresseArrivee,
         String description,
+        String trackingNumber,
         StatutCommande statut,
         BigDecimal tarif,
         Instant creeLe,

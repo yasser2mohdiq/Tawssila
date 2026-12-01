@@ -34,3 +34,5 @@ build/
 
 ### Local config ###
 src/main/resources/application-local.properties
+
+uploads/
