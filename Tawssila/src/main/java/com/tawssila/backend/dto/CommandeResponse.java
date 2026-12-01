@@ -21,6 +21,7 @@ public record CommandeResponse(
         String trackingNumber,
         StatutCommande statut,
         BigDecimal tarif,
+        BigDecimal distanceKm,
         Instant creeLe,
         Instant assigneeLe,
         Instant demarreeLe,

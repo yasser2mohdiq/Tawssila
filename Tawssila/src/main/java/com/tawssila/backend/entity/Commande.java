@@ -47,6 +47,9 @@ public class Commande {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal tarif;
 
+    @Column(precision = 8, scale = 2)
+    private BigDecimal distanceKm;
+
     @Column(nullable = false, updatable = false)
     private Instant creeLe;
 

@@ -42,6 +42,7 @@ public class ZoneService {
         Zone zone = new Zone();
         zone.setNom(nom);
         zone.setTarifBase(request.tarifBase());
+        zone.setPrixParKm(request.prixParKm());
         return toResponse(zoneRepository.save(zone));
     }
 
@@ -56,6 +57,7 @@ public class ZoneService {
                 });
         zone.setNom(nom);
         zone.setTarifBase(request.tarifBase());
+        zone.setPrixParKm(request.prixParKm());
         return toResponse(zone);
     }
 
@@ -77,6 +79,6 @@ public class ZoneService {
     }
 
     private ZoneResponse toResponse(Zone zone) {
-        return new ZoneResponse(zone.getId(), zone.getNom(), zone.getTarifBase());
+        return new ZoneResponse(zone.getId(), zone.getNom(), zone.getTarifBase(), zone.getPrixParKm());
     }
 }
