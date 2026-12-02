@@ -1,1 +1,11 @@
-<p>orders works!</p>
+<section class="workspace">
+  <header><p class="eyebrow">ESPACE CLIENT</p><h1>Mes commandes</h1><p>Créez un envoi et suivez son avancement.</p></header>
+  @if (message()) { <p class="notice" role="status">{{ message() }}</p> }
+  <article class="panel"><h2>Nouvelle commande</h2><div class="form-grid">
+    <label>Zone<select [ngModel]="zoneId()" (ngModelChange)="zoneId.set(+$event)">@for (zone of zones(); track zone.id) { <option [value]="zone.id">{{ zone.nom }} · {{ zone.tarifBase }} DH</option> }</select></label>
+    <label>Adresse de départ<input [ngModel]="departure()" (ngModelChange)="departure.set($event)" placeholder="Adresse complète"></label>
+    <label>Adresse d'arrivée<input [ngModel]="arrival()" (ngModelChange)="arrival.set($event)" placeholder="Adresse complète"></label>
+    <label>Description<input [ngModel]="description()" (ngModelChange)="description.set($event)" placeholder="Contenu du colis"></label>
+  </div><button (click)="create()" [disabled]="loading() || !zoneId() || !departure() || !arrival()">{{ loading() ? 'Envoi…' : 'Créer la commande' }}</button></article>
+  <div class="cards">@for (order of orders(); track order.id) { <article class="panel order"><div><span class="status" [attr.data-status]="order.statut">{{ label(order.statut) }}</span><h2>Commande #{{ order.id }}</h2></div><p><b>Départ</b> · {{ order.adresseDepart }}</p><p><b>Arrivée</b> · {{ order.adresseArrivee }}</p><p>{{ order.zoneNom }} · {{ order.tarif }} DH</p><p>{{ order.description }}</p><small>Créée le {{ order.creeLe | date:'medium' }}</small>@if (order.statut === 'CREEE') { <button class="secondary" (click)="cancel(order.id)">Annuler</button> }</article> } @empty { <p>Aucune commande pour le moment.</p> }</div>
+</section>
