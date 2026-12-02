@@ -9,6 +9,8 @@ import java.math.BigDecimal;
 public record ZoneRequest(
         @NotBlank String nom,
         @NotNull @DecimalMin(value = "0.0", inclusive = false, message = "Le tarif doit être > 0")
-        BigDecimal tarifBase
+        BigDecimal tarifBase,
+        @DecimalMin(value = "0.0", inclusive = false)
+        BigDecimal prixParKm
 ) {
 }

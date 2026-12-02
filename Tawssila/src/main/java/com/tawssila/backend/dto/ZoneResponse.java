@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 public record ZoneResponse(
         Long id,
         String nom,
-        BigDecimal tarifBase
+        BigDecimal tarifBase,
+        BigDecimal prixParKm
 ) {
 }

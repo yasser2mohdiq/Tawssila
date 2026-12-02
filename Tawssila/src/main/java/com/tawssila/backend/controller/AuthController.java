@@ -1,14 +1,20 @@
 package com.tawssila.backend.controller;
 
 import com.tawssila.backend.dto.AuthResponse;
+import com.tawssila.backend.dto.ForgotPasswordRequest;
+import com.tawssila.backend.dto.ForgotPasswordResponse;
 import com.tawssila.backend.dto.LoginRequest;
+import com.tawssila.backend.dto.RefreshRequest;
 import com.tawssila.backend.dto.RegisterRequest;
+import com.tawssila.backend.dto.ResetPasswordRequest;
 import com.tawssila.backend.dto.UserResponse;
+import com.tawssila.backend.dto.VerifyEmailRequest;
 import com.tawssila.backend.service.AuthService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,6 +34,17 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    @PostMapping("/forgot-password")
+    public ForgotPasswordResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        return authService.forgotPassword(request);
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/me")

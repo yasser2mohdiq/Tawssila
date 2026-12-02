@@ -3,12 +3,18 @@ package com.tawssila.backend.service;
 import com.tawssila.backend.dto.*;
 import com.tawssila.backend.entity.Client;
 import com.tawssila.backend.entity.Livreur;
+import com.tawssila.backend.entity.EmailVerificationToken;
+import com.tawssila.backend.entity.PasswordResetToken;
+import com.tawssila.backend.entity.RefreshToken;
 import com.tawssila.backend.entity.Role;
 import com.tawssila.backend.entity.Utilisateur;
 import com.tawssila.backend.enums.RoleNom;
 import com.tawssila.backend.exception.EmailAlreadyUsedException;
 import com.tawssila.backend.exception.InvalidRoleException;
 import com.tawssila.backend.exception.ResourceNotFoundException;
+import com.tawssila.backend.repository.EmailVerificationTokenRepository;
+import com.tawssila.backend.repository.PasswordResetTokenRepository;
+import com.tawssila.backend.repository.RefreshTokenRepository;
 import com.tawssila.backend.repository.RoleRepository;
 import com.tawssila.backend.repository.UtilisateurRepository;
 import com.tawssila.backend.security.JwtService;
@@ -19,6 +25,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -28,6 +38,9 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final EmailVerificationTokenRepository emailVerificationTokenRepository;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -94,6 +107,56 @@ public class AuthService {
         return toUserResponse(utilisateur);
     }
 
+    @Transactional(readOnly = true)
+    public java.util.List<UserResponse> listUsers() {
+        return utilisateurRepository.findAll().stream()
+                .map(this::toUserResponse)
+                .toList();
+    }
+
+    @Transactional
+    public UserResponse setUserActive(Long id, boolean actif, String currentEmail) {
+        Utilisateur utilisateur = utilisateurRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable: " + id));
+        if (utilisateur.getEmail().equals(currentEmail) && !actif) {
+            throw new InvalidRoleException("Vous ne pouvez pas désactiver votre propre compte");
+        }
+        utilisateur.setActif(actif);
+        utilisateurRepository.save(utilisateur);
+        return toUserResponse(utilisateur);
+    }
+
+    @Transactional
+    public ForgotPasswordResponse forgotPassword(ForgotPasswordRequest request) {
+        return utilisateurRepository.findByEmail(request.email())
+                .map(u -> {
+                    PasswordResetToken t = new PasswordResetToken();
+                    t.setUtilisateur(u);
+                    t.setToken(UUID.randomUUID().toString().replace("-", ""));
+                    t.setExpiresAt(Instant.now().plus(Duration.ofHours(1)));
+                    passwordResetTokenRepository.save(t);
+                    return new ForgotPasswordResponse(
+                            "Si le compte existe, un lien de réinitialisation a été envoyé",
+                            t.getToken());
+                })
+                .orElseGet(() -> new ForgotPasswordResponse(
+                        "Si le compte existe, un lien de réinitialisation a été envoyé", null));
+    }
+
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        PasswordResetToken t = passwordResetTokenRepository.findByToken(request.token())
+                .orElseThrow(() -> new ResourceNotFoundException("Token invalide"));
+        if (t.isUsed() || t.getExpiresAt().isBefore(Instant.now())) {
+            throw new InvalidRoleException("Token expiré ou déjà utilisé");
+        }
+        Utilisateur u = t.getUtilisateur();
+        u.setMotDePasse(passwordEncoder.encode(request.motDePasse()));
+        utilisateurRepository.save(u);
+        t.setUsed(true);
+        passwordResetTokenRepository.save(t);
+    }
+
     private void ensureEmailAvailable(String email) {
         if (utilisateurRepository.existsByEmail(email)) {
             throw new EmailAlreadyUsedException(email);
@@ -108,7 +171,69 @@ public class AuthService {
     private AuthResponse toAuthResponse(Utilisateur utilisateur) {
         String role = utilisateur.getRole().getNom().name();
         String token = jwtService.generateToken(utilisateur.getEmail(), role);
-        return new AuthResponse(token, utilisateur.getEmail(), utilisateur.getNom(), role);
+        String refreshToken = genererRefreshToken(utilisateur);
+        return new AuthResponse(token, refreshToken, utilisateur.getEmail(), utilisateur.getNom(), role);
+    }
+
+    private String genererRefreshToken(Utilisateur utilisateur) {
+        RefreshToken rt = new RefreshToken();
+        rt.setUtilisateur(utilisateur);
+        rt.setToken(UUID.randomUUID().toString().replace("-", ""));
+        rt.setExpiresAt(Instant.now().plus(Duration.ofDays(30)));
+        refreshTokenRepository.save(rt);
+        return rt.getToken();
+    }
+
+    @Transactional
+    public AuthResponse refresh(RefreshRequest request) {
+        RefreshToken rt = refreshTokenRepository.findByToken(request.refreshToken())
+                .orElseThrow(() -> new ResourceNotFoundException("Refresh token invalide"));
+        if (rt.isRevoked() || rt.getExpiresAt().isBefore(Instant.now())) {
+            throw new InvalidRoleException("Refresh token expiré ou révoqué");
+        }
+        Utilisateur u = rt.getUtilisateur();
+        rt.setRevoked(true);
+        refreshTokenRepository.save(rt);
+        return toAuthResponse(u);
+    }
+
+    @Transactional
+    public void logout(String refreshToken) {
+        refreshTokenRepository.findByToken(refreshToken).ifPresent(rt -> {
+            rt.setRevoked(true);
+            refreshTokenRepository.save(rt);
+        });
+    }
+
+    @Transactional
+    public ForgotPasswordResponse sendVerification(String email) {
+        return utilisateurRepository.findByEmail(email)
+                .map(u -> {
+                    EmailVerificationToken t = new EmailVerificationToken();
+                    t.setUtilisateur(u);
+                    t.setToken(UUID.randomUUID().toString().replace("-", ""));
+                    t.setExpiresAt(Instant.now().plus(Duration.ofHours(24)));
+                    emailVerificationTokenRepository.save(t);
+                    return new ForgotPasswordResponse(
+                            "Si le compte existe, un email de vérification a été envoyé",
+                            t.getToken());
+                })
+                .orElseGet(() -> new ForgotPasswordResponse(
+                        "Si le compte existe, un email de vérification a été envoyé", null));
+    }
+
+    @Transactional
+    public void verifyEmail(VerifyEmailRequest request) {
+        EmailVerificationToken t = emailVerificationTokenRepository.findByToken(request.token())
+                .orElseThrow(() -> new ResourceNotFoundException("Token invalide"));
+        if (t.isUsed() || t.getExpiresAt().isBefore(Instant.now())) {
+            throw new InvalidRoleException("Token expiré ou déjà utilisé");
+        }
+        Utilisateur u = t.getUtilisateur();
+        u.setEmailVerifie(true);
+        utilisateurRepository.save(u);
+        t.setUsed(true);
+        emailVerificationTokenRepository.save(t);
     }
 
     private UserResponse toUserResponse(Utilisateur utilisateur) {
@@ -118,6 +243,7 @@ public class AuthService {
                 utilisateur.getNom(),
                 utilisateur.getTelephone(),
                 utilisateur.getRole().getNom().name(),
-                utilisateur.isActif());
+                utilisateur.isActif(),
+                utilisateur.isEmailVerifie());
     }
 }
