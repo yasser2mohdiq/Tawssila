@@ -9,4 +9,4 @@ import { MatIconModule } from '@angular/material/icon';
   styleUrl: './sidebar.scss',
   templateUrl: './sidebar.html',
 })
-export class Sidebar { readonly auth = inject(Auth); readonly menus = { ADMIN: [{ label: 'Tableau de bord', icon: 'space_dashboard', link: '/admin/dashboard' }], GESTIONNAIRE: [{ label: 'Tableau de bord', icon: 'space_dashboard', link: '/admin/dashboard' }], LIVREUR: [{ label: 'Mes tournées', icon: 'route', link: '/driver/my-tours' }], CLIENT: [{ label: 'Mes colis', icon: 'inventory_2', link: '/client/orders' }] }; }
+export class Sidebar { readonly auth = inject(Auth); readonly menus = { ADMIN: [{ label: 'Tableau de bord', icon: 'space_dashboard', link: '/admin/dashboard' }], DISPATCHER: [{ label: 'Tableau de bord', icon: 'space_dashboard', link: '/admin/dashboard' }], LIVREUR: [{ label: 'Mes tournées', icon: 'route', link: '/driver/my-tours' }], CLIENT: [{ label: 'Mes colis', icon: 'inventory_2', link: '/client/orders' }] }; }

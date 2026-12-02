@@ -1,37 +1,61 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, delay, tap } from 'rxjs';
+import { Observable, of, delay, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { User, UserRole } from '../models/user';
+import { AuthResponse, User, UserRole } from '../models/user';
 
 @Injectable({ providedIn: 'root' })
 export class Auth {
+  readonly tokenKey = 'tawssila.token';
   private readonly storageKey = 'tawssila.user';
   private readonly currentUser = signal<User | null>(this.readUser());
   readonly user = this.currentUser.asReadonly();
-  readonly isAuthenticated = computed(() => this.currentUser() !== null);
+  readonly isAuthenticated = computed(() => this.currentUser() !== null && (environment.USE_MOCK || localStorage.getItem(this.tokenKey) !== null));
   private readonly http = inject(HttpClient);
+
   login(email: string, password: string): Observable<User> {
-    if (!environment.USE_MOCK) return this.http.post<User>(`${environment.apiUrl}/auth/login`, { email, password }).pipe(tap(user => this.saveUser(user)));
-    const role: UserRole = email.toLowerCase().includes('admin') ? 'ADMIN' : email.toLowerCase().includes('gestion') ? 'GESTIONNAIRE' : email.toLowerCase().includes('livreur') ? 'LIVREUR' : 'CLIENT';
-    const user: User = { id: `mock-${role.toLowerCase()}`, nom: email.split('@')[0] || 'Utilisateur', email, role };
+    if (!environment.USE_MOCK) {
+      return this.http.post<AuthResponse>(`${environment.apiUrl}/auth/login`, { email, motDePasse: password }).pipe(
+        map(response => this.toUser(response)),
+        tap(user => this.saveUser(user)),
+      );
+    }
+    const role: UserRole = email.toLowerCase().includes('admin') ? 'ADMIN' : email.toLowerCase().includes('dispatch') ? 'DISPATCHER' : email.toLowerCase().includes('livreur') ? 'LIVREUR' : 'CLIENT';
+    const user: User = { id: null, nom: email.split('@')[0] || 'Utilisateur', email, role };
     return of(user).pipe(delay(450), tap(value => this.saveUser(value)));
   }
-  register(input: { nom: string; email: string; password: string }): Observable<User> {
-    if (!environment.USE_MOCK) return this.http.post<User>(`${environment.apiUrl}/auth/register`, input).pipe(tap(user => this.saveUser(user)));
-    const user: User = { id: `mock-${Date.now()}`, nom: input.nom, email: input.email, role: 'CLIENT' };
+
+  register(input: { nom: string; email: string; password: string; telephone: string }): Observable<User> {
+    if (!environment.USE_MOCK) {
+      return this.http.post<AuthResponse>(`${environment.apiUrl}/auth/register`, {
+        nom: input.nom, email: input.email, motDePasse: input.password, telephone: input.telephone,
+      }).pipe(map(response => this.toUser(response)), tap(user => this.saveUser(user)));
+    }
+    const user: User = { id: null, nom: input.nom, email: input.email, role: 'CLIENT' };
     return of(user).pipe(delay(450), tap(value => this.saveUser(value)));
   }
+
   forgotPassword(email: string): Observable<void> {
-    if (!environment.USE_MOCK) return this.http.post<void>(`${environment.apiUrl}/auth/forgot-password`, { email });
+    void email;
     return of(void 0).pipe(delay(450));
   }
-  logout(): void { localStorage.removeItem(this.storageKey); localStorage.removeItem('tawssila.token'); this.currentUser.set(null); }
-  redirectForRole(role: UserRole): string { return role === 'ADMIN' || role === 'GESTIONNAIRE' ? '/admin/dashboard' : role === 'LIVREUR' ? '/driver/my-tours' : '/client/orders'; }
+
+  logout(): void { localStorage.removeItem(this.storageKey); localStorage.removeItem(this.tokenKey); this.currentUser.set(null); }
+  redirectForRole(role: UserRole): string { return role === 'ADMIN' || role === 'DISPATCHER' ? '/admin/dashboard' : role === 'LIVREUR' ? '/driver/my-tours' : '/client/orders'; }
+
+  private toUser(response: AuthResponse): User {
+    localStorage.setItem(this.tokenKey, response.token);
+    return { id: null, nom: response.nom, email: response.email, role: response.role };
+  }
+
   private saveUser(user: User): void { localStorage.setItem(this.storageKey, JSON.stringify(user)); this.currentUser.set(user); }
   private readUser(): User | null {
-    try { const value: unknown = JSON.parse(localStorage.getItem(this.storageKey) ?? 'null');
-      if (typeof value === 'object' && value !== null && 'role' in value && 'email' in value && 'nom' in value && 'id' in value) return value as User;
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem(this.storageKey) ?? 'null');
+      if (typeof value === 'object' && value !== null && 'role' in value && 'email' in value && 'nom' in value && 'id' in value) {
+        const user = value as User;
+        if (['ADMIN', 'DISPATCHER', 'LIVREUR', 'CLIENT'].includes(user.role) && typeof user.email === 'string' && typeof user.nom === 'string') return user;
+      }
     } catch { return null; }
     return null;
   }
