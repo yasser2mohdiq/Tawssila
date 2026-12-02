@@ -24,6 +24,8 @@ public class Utilisateur {
 
     private boolean actif = true;
 
+    private boolean emailVerifie = false;
+
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "role_id")
     private Role role;
