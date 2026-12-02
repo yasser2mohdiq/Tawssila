@@ -25,10 +25,11 @@ export class Auth {
     return of(user).pipe(delay(450), tap(value => this.saveUser(value)));
   }
 
-  register(input: { nom: string; email: string; password: string; telephone: string }): Observable<User> {
+  register(input: { nom: string; email: string; password: string; telephone: string; role?: 'CLIENT' | 'LIVREUR'; cin?: string; adresse?: string }): Observable<User> {
     if (!environment.USE_MOCK) {
       return this.http.post<AuthResponse>(`${environment.apiUrl}/auth/register`, {
         nom: input.nom, email: input.email, motDePasse: input.password, telephone: input.telephone,
+        role: input.role ?? 'CLIENT', cin: input.cin, adresse: input.adresse,
       }).pipe(map(response => this.toUser(response)), tap(user => this.saveUser(user)));
     }
     const user: User = { id: null, nom: input.nom, email: input.email, role: 'CLIENT' };
