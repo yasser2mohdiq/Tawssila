@@ -54,6 +54,7 @@ public class AuthService {
             Livreur l = new Livreur();
             l.setCin(request.cin());
             l.setDisponible(false);
+            l.setActif(false);
             utilisateur = l;
         } else {
             Client client = new Client();
