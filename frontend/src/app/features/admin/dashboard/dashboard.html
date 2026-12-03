@@ -1,1 +1,49 @@
-<p>dashboard works!</p>
+<app-page-header title="Tableau de bord" subtitle="Vue d'ensemble de la plateforme Tawssila" />
+
+<div class="stats-grid">
+  <app-stat-card label="Utilisateurs" [value]="total()" icon="group" note="Comptes enregistrés" />
+  <app-stat-card label="Clients" [value]="clients()" icon="person" note="Comptes clients" />
+  <app-stat-card label="Livreurs" [value]="livreurs()" icon="two_wheeler" note="Comptes livreurs" />
+  <app-stat-card label="En attente" [value]="pendingLivreurs()" icon="pending_actions" note="Livreurs à activer" />
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Utilisateurs</h2>
+    @if (message()) { <span class="msg">{{ message() }}</span> }
+  </div>
+
+  @if (loading()) {
+    <p class="muted">Chargement…</p>
+  } @else if (users().length === 0) {
+    <p class="muted">Aucun utilisateur.</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Nom</th><th>E-mail</th><th>Téléphone</th><th>Rôle</th><th>Statut</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (u of users(); track u.id) {
+            <tr>
+              <td><strong>{{ u.nom }}</strong></td>
+              <td>{{ u.email }}</td>
+              <td>{{ u.telephone || '—' }}</td>
+              <td><span class="chip" [class]="'chip-' + u.role.toLowerCase()">{{ roleLabel(u.role) }}</span></td>
+              <td>
+                <span class="status" [class.ok]="u.actif" [class.ko]="!u.actif">
+                  <mat-icon>{{ u.actif ? 'check_circle' : 'cancel' }}</mat-icon>{{ u.actif ? 'Actif' : 'Inactif' }}
+                </span>
+              </td>
+              <td class="actions">
+                <button mat-stroked-button type="button" (click)="toggle(u)">
+                  <mat-icon>{{ u.actif ? 'block' : 'check' }}</mat-icon>{{ u.actif ? 'Désactiver' : 'Activer' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
