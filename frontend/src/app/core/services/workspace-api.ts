@@ -2,10 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { ApiCommande, ApiZone } from '../models/backend';
+import { ApiCommande, ApiTournee, ApiUserRow, ApiZone } from '../models/backend';
 
-export interface ApiUserRow { id: number; email: string; nom: string; telephone: string | null; role: string; actif: boolean; }
-export interface ApiTournee { id: number; livreurNom: string; date: string; statut: string; commandes: ApiCommande[]; }
 export interface ApiHistorique { statut: string; date: string; commentaire: string | null; }
 
 @Injectable({ providedIn: 'root' })

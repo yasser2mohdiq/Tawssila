@@ -1,1 +1,8 @@
-<header class="topbar"><div class="mobile-brand"><span class="brand-mark"><mat-icon>local_shipping</mat-icon></span><strong>Tawssila</strong></div><span class="topbar-spacer"></span><span class="welcome">Bonjour, {{ auth.user()?.nom }}</span><button mat-button class="logout" (click)="logout()"><mat-icon>logout</mat-icon><span>Déconnexion</span></button></header>
+<header class="topbar">
+  <div class="mobile-brand"><span class="brand-mark"><mat-icon>local_shipping</mat-icon></span><strong>Tawssila</strong></div>
+  <div class="search"><mat-icon>search</mat-icon><input placeholder="Rechercher une commande, un colis..." aria-label="Rechercher"></div>
+  <span class="topbar-spacer"></span>
+  <button mat-icon-button class="icon-button" aria-label="Notifications"><mat-icon>notifications_none</mat-icon><span class="dot"></span></button>
+  <span class="welcome">Bonjour, {{ auth.user()?.nom }}</span>
+  <button mat-button class="logout" (click)="logout()"><mat-icon>logout</mat-icon><span>Déconnexion</span></button>
+</header>
