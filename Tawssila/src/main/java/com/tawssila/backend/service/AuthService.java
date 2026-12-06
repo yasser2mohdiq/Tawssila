@@ -46,17 +46,30 @@ public class AuthService {
     public AuthResponse register(RegisterRequest request) {
         ensureEmailAvailable(request.email());
 
-        Role clientRole = findRole(RoleNom.CLIENT);
-        Client client = new Client();
-        client.setNom(request.nom());
-        client.setEmail(request.email());
-        client.setMotDePasse(passwordEncoder.encode(request.motDePasse()));
-        client.setTelephone(request.telephone());
-        client.setAdresse(request.adresse());
-        client.setRole(clientRole);
+        boolean livreur = "LIVREUR".equalsIgnoreCase(request.role());
+        Role userRole = findRole(livreur ? RoleNom.LIVREUR : RoleNom.CLIENT);
 
-        utilisateurRepository.save(client);
-        return toAuthResponse(client);
+        Utilisateur utilisateur;
+        if (livreur) {
+            Livreur l = new Livreur();
+            l.setCin(request.cin());
+            l.setDisponible(false);
+            l.setActif(false);
+            utilisateur = l;
+        } else {
+            Client client = new Client();
+            client.setAdresse(request.adresse());
+            utilisateur = client;
+        }
+
+        utilisateur.setNom(request.nom());
+        utilisateur.setEmail(request.email());
+        utilisateur.setMotDePasse(passwordEncoder.encode(request.motDePasse()));
+        utilisateur.setTelephone(request.telephone());
+        utilisateur.setRole(userRole);
+
+        utilisateurRepository.save(utilisateur);
+        return toAuthResponse(utilisateur);
     }
 
     public AuthResponse login(LoginRequest request) {

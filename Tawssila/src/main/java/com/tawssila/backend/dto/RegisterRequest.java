@@ -10,6 +10,8 @@ public record RegisterRequest(
         @NotBlank @Size(min = 8, message = "Le mot de passe doit contenir au moins 8 caractères")
         String motDePasse,
         String telephone,
-        String adresse
+        String adresse,
+        String role,
+        String cin
 ) {
 }
