@@ -12,6 +12,7 @@ export interface ApiCommande {
   livreurNom: string | null;
   zoneId: number;
   zoneNom: string;
+  trackingNumber: string;
   adresseDepart: string;
   adresseArrivee: string;
   description: string | null;

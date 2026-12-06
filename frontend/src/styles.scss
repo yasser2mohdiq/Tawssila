@@ -51,3 +51,9 @@ body {
 * { box-sizing: border-box; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
+.account-context { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; }
+.role-badge { display:inline-flex; align-items:center; gap:6px; padding:6px 9px; border-radius:999px; color:#1d588b; background:#eef5ff; font-size:12px; font-weight:700; }
+.role-badge mat-icon { font-size:16px; width:16px; height:16px; }
+.change-space { color:#718096; font-size:12px; text-decoration:none; }
+.change-space:hover { text-decoration:underline; }
+.change-space:focus-visible { outline:2px solid #f18837; outline-offset:3px; border-radius:4px; }

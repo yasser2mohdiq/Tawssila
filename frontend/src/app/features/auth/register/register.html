@@ -14,22 +14,15 @@
       <div class="mobile-title"><span class="brand-mark"><mat-icon>local_shipping</mat-icon></span><strong>Tawssila</strong></div>
       <span class="eyebrow">NOUVEAU COMPTE</span>
       <h2>Créer un compte</h2>
-      <p class="subtitle">Choisissez votre espace puis renseignez vos informations.</p>
+      <div class="account-context">
+        <span class="role-badge"><mat-icon aria-hidden="true">{{ form.controls.role.value === 'LIVREUR' ? 'two_wheeler' : 'person' }}</mat-icon> Inscription {{ form.controls.role.value === 'LIVREUR' ? 'Livreur' : 'Client' }}</span>
+        <a routerLink="/" class="change-space">Changer d'espace</a>
+      </div>
+      <p class="subtitle">Renseignez vos informations pour créer votre espace.</p>
 
       @if (error()) { <div class="error-banner" role="alert">{{ error() }}</div> }
 
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <div class="role-picker" role="radiogroup" aria-label="Type de compte">
-          <button type="button" class="role-card" [class.active]="form.controls.role.value === 'CLIENT'" (click)="setRole('CLIENT')">
-            <mat-icon>person</mat-icon>
-            <span><strong>Client</strong><small>Envoyer des colis</small></span>
-          </button>
-          <button type="button" class="role-card" [class.active]="form.controls.role.value === 'LIVREUR'" (click)="setRole('LIVREUR')">
-            <mat-icon>two_wheeler</mat-icon>
-            <span><strong>Livreur</strong><small>Livrer des colis</small></span>
-          </button>
-        </div>
-
         <mat-form-field appearance="outline">
           <mat-label>Nom complet</mat-label>
           <input matInput formControlName="nom" autocomplete="name">

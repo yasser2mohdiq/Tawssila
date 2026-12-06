@@ -1,0 +1,42 @@
+<main class="role-selection" aria-labelledby="page-title">
+  <section class="selection-shell">
+    <header class="brand-header">
+      <a class="brand" routerLink="/" aria-label="Tawssila, accueil">
+        <span class="brand-mark" aria-hidden="true"><mat-icon>local_shipping</mat-icon></span>
+        <span>Tawssila</span>
+      </a>
+    </header>
+
+    <div class="intro">
+      <span class="eyebrow">VOTRE ESPACE DE LIVRAISON</span>
+      <h1 id="page-title">Bienvenue chez Tawssila</h1>
+      <p>Choisissez votre espace pour continuer.</p>
+    </div>
+
+    <div class="role-grid">
+      <article class="role-card client-card">
+        <div class="card-icon" aria-hidden="true"><mat-icon>person</mat-icon></div>
+        <div class="card-copy">
+          <h2>Espace Client</h2>
+          <p>Envoyez vos colis et suivez vos livraisons en toute simplicité.</p>
+        </div>
+        <a class="role-action" [routerLink]="['/register']" [queryParams]="{ role: 'client' }" aria-label="Continuer en tant que client">
+          <span>Continuer en tant que client</span><mat-icon aria-hidden="true">arrow_forward</mat-icon>
+        </a>
+      </article>
+
+      <article class="role-card driver-card">
+        <div class="card-icon" aria-hidden="true"><mat-icon>local_shipping</mat-icon></div>
+        <div class="card-copy">
+          <h2>Espace Livreur</h2>
+          <p>Gérez vos tournées et effectuez vos livraisons.</p>
+        </div>
+        <a class="role-action" [routerLink]="['/register']" [queryParams]="{ role: 'livreur' }" aria-label="Continuer en tant que livreur">
+          <span>Continuer en tant que livreur</span><mat-icon aria-hidden="true">arrow_forward</mat-icon>
+        </a>
+      </article>
+    </div>
+
+    <a class="tracking-link" routerLink="/tracking"><mat-icon aria-hidden="true">qr_code_2</mat-icon> Suivre un colis</a>
+  </section>
+</main>

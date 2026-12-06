@@ -29,9 +29,11 @@ export class Sidebar {
       { label: 'Historique', icon: 'history', link: '/driver/my-tours' },
     ],
     CLIENT: [
-      { label: 'Mon espace', icon: 'space_dashboard', link: '/client/orders' },
+      { label: 'Mon espace', icon: 'space_dashboard', link: '/client' },
       { label: 'Mes commandes', icon: 'inventory_2', link: '/client/orders' },
-      { label: 'Suivre un colis', icon: 'location_on', link: '/tracking' },
+      { label: 'Nouvelle commande', icon: 'add_circle', link: '/client/new-order' },
+      { label: 'Suivre un colis', icon: 'location_on', link: '/client/tracking' },
+      { label: 'Contacter Tawssila', icon: 'support_agent', link: '/client?contact=1' },
     ],
   };
 }

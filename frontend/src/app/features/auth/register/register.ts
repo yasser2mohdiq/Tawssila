@@ -1,22 +1,25 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../core/services/auth';
 
 @Component({ imports: [ReactiveFormsModule, RouterLink, MatIconModule, MatButtonModule, MatFormFieldModule, MatInputModule], selector: 'app-register', styleUrl: './register.scss', templateUrl: './register.html' })
-export class Register {
+export class Register implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   readonly loading = signal(false);
   readonly error = signal('');
   readonly form = this.fb.nonNullable.group({ nom: ['', [Validators.required, Validators.minLength(2)]], email: ['', [Validators.required, Validators.email]], telephone: ['', Validators.pattern(/^[+\d\s()-]{8,}$/)], cin: [''], adresse: [''], role: ['CLIENT' as 'CLIENT' | 'LIVREUR'], password: ['', [Validators.required, Validators.minLength(8)]] });
-  setRole(role: 'CLIENT' | 'LIVREUR'): void { this.form.controls.role.setValue(role); this.form.controls.cin.reset(); this.form.controls.adresse.reset(); }
+  ngOnInit(): void {
+    this.form.controls.role.setValue(this.route.snapshot.queryParamMap.get('role')?.toLowerCase() === 'livreur' ? 'LIVREUR' : 'CLIENT');
+  }
   submit(): void {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.loading.set(true); this.error.set('');

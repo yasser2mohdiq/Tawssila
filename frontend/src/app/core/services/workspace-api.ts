@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiCommande, ApiTournee, ApiUserRow, ApiZone } from '../models/backend';
 
-export interface ApiHistorique { statut: string; date: string; commentaire: string | null; }
+export interface ApiHistorique { statut: string; createdAt: string; commentaire: string | null; }
 
 @Injectable({ providedIn: 'root' })
 export class WorkspaceApi {

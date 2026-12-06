@@ -1,31 +1,26 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
+import { ApiCommande } from '../../../core/models/backend';
 import { WorkspaceApi } from '../../../core/services/workspace-api';
-import { ApiCommande, ApiZone } from '../../../core/models/backend';
+import { ConfirmDialog } from '../../../shared/confirm-dialog/confirm-dialog';
 
-@Component({ imports: [FormsModule, MatIconModule], selector: 'app-orders', styleUrl: './orders.scss', templateUrl: './orders.html' })
+@Component({ imports: [FormsModule, MatDialogModule, MatIconModule, RouterLink], selector: 'app-orders', styleUrl: './orders.scss', templateUrl: './orders.html' })
 export class Orders implements OnInit {
   private readonly api = inject(WorkspaceApi);
+  private readonly dialog = inject(MatDialog);
   readonly orders = signal<ApiCommande[]>([]);
-  readonly zones = signal<ApiZone[]>([]);
+  readonly search = signal('');
+  readonly filter = signal('ALL');
+  readonly loading = signal(true);
+  readonly error = signal('');
   readonly message = signal('');
-  readonly departure = signal('');
-  readonly arrival = signal('');
-  readonly description = signal('');
-  readonly zoneId = signal(0);
-  readonly loading = signal(false);
-  readonly activeCount = computed(() => this.orders().filter(order => order.statut === 'EN_COURS' || order.statut === 'ASSIGNEE').length);
-  readonly deliveredCount = computed(() => this.orders().filter(order => order.statut === 'LIVREE').length);
-  readonly totalSpent = computed(() => this.orders().reduce((total, order) => total + Number(order.tarif || 0), 0));
-
-  ngOnInit(): void {
-    this.load();
-    this.api.zones().subscribe({ next: value => { this.zones.set(value); this.zoneId.set(value[0]?.id ?? 0); }, error: error => this.showError(error) });
-  }
-  load(): void { this.api.clientOrders().subscribe({ next: value => this.orders.set(value), error: error => this.showError(error) }); }
-  create(): void { this.loading.set(true); this.api.createOrder({ zoneId: this.zoneId(), adresseDepart: this.departure(), adresseArrivee: this.arrival(), description: this.description() }).subscribe({ next: () => { this.message.set('Commande créée avec succès.'); this.departure.set(''); this.arrival.set(''); this.description.set(''); this.load(); this.loading.set(false); }, error: error => { this.showError(error); this.loading.set(false); } }); }
-  cancel(id: number): void { this.api.cancelOrder(id).subscribe({ next: () => { this.message.set('Commande annulée.'); this.load(); }, error: error => this.showError(error) }); }
-  label(status: string): string { return ({ CREEE: 'En attente', ASSIGNEE: 'Assignée', EN_COURS: 'En cours', LIVREE: 'Livrée', ANNULEE: 'Annulée' } as Record<string, string>)[status] ?? status; }
-  private showError(error: { error?: { message?: string } }): void { this.message.set(error.error?.message ?? 'Une erreur est survenue auprès du serveur.'); }
+  readonly filteredOrders = computed(() => { const query = this.search().trim().toLowerCase(); return this.orders().filter(order => (!query || `${order.id} ${order.trackingNumber} ${order.adresseDepart} ${order.adresseArrivee}`.toLowerCase().includes(query)) && (this.filter() === 'ALL' || (this.filter() === 'EN_ATTENTE' ? order.statut === 'CREEE' : this.filter() === order.statut))); });
+  ngOnInit(): void { this.load(); }
+  load(): void { this.loading.set(true); this.error.set(''); this.api.clientOrders().subscribe({ next: orders => { this.orders.set(orders); this.loading.set(false); }, error: () => { this.error.set('Impossible de charger vos commandes.'); this.loading.set(false); } }); }
+  canCancel(order: ApiCommande): boolean { return order.statut === 'CREEE' || order.statut === 'ASSIGNEE'; }
+  cancel(order: ApiCommande): void { if (!this.canCancel(order)) return; this.dialog.open(ConfirmDialog, { data: undefined }).afterClosed().subscribe(confirmed => { if (!confirmed) return; this.api.cancelOrder(order.id).subscribe({ next: () => { this.message.set('Commande annulée.'); this.load(); }, error: error => this.error.set(error.error?.message ?? 'La commande n’a pas pu être annulée.') }); }); }
+  status(status: string): string { return ({ CREEE: 'En attente', ASSIGNEE: 'Assignée', EN_COURS: 'En cours', LIVREE: 'Livrée', ANNULEE: 'Annulée' } as Record<string, string>)[status] ?? status; }
 }
