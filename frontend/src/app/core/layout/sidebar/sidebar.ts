@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Auth } from '../../services/auth';
-import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   imports: [RouterLink, RouterLinkActive, MatIconModule],
@@ -9,4 +9,29 @@ import { MatIconModule } from '@angular/material/icon';
   styleUrl: './sidebar.scss',
   templateUrl: './sidebar.html',
 })
-export class Sidebar { readonly auth = inject(Auth); readonly menus = { ADMIN: [{ label: 'Tableau de bord', icon: 'space_dashboard', link: '/admin/dashboard' }], DISPATCHER: [{ label: 'Tableau de bord', icon: 'space_dashboard', link: '/admin/dashboard' }], LIVREUR: [{ label: 'Mes tournées', icon: 'route', link: '/driver/my-tours' }], CLIENT: [{ label: 'Mes colis', icon: 'inventory_2', link: '/client/orders' }] }; }
+export class Sidebar {
+  readonly auth = inject(Auth);
+  readonly menus = {
+    ADMIN: [
+      { label: 'Tableau de bord', icon: 'space_dashboard', link: '/admin/dashboard' },
+      { label: 'Expéditions', icon: 'inventory_2', link: '/admin/dashboard' },
+      { label: 'Livreurs', icon: 'local_shipping', link: '/admin/dashboard' },
+      { label: 'Utilisateurs', icon: 'groups', link: '/admin/dashboard' },
+    ],
+    DISPATCHER: [
+      { label: 'Tableau de bord', icon: 'space_dashboard', link: '/admin/dashboard' },
+      { label: 'Expéditions', icon: 'inventory_2', link: '/admin/dashboard' },
+      { label: 'Planification', icon: 'calendar_month', link: '/admin/dashboard' },
+    ],
+    LIVREUR: [
+      { label: 'Mon espace', icon: 'space_dashboard', link: '/driver/my-tours' },
+      { label: 'Mes livraisons', icon: 'local_shipping', link: '/driver/my-tours' },
+      { label: 'Historique', icon: 'history', link: '/driver/my-tours' },
+    ],
+    CLIENT: [
+      { label: 'Mon espace', icon: 'space_dashboard', link: '/client/orders' },
+      { label: 'Mes commandes', icon: 'inventory_2', link: '/client/orders' },
+      { label: 'Suivre un colis', icon: 'location_on', link: '/tracking' },
+    ],
+  };
+}
