@@ -8,6 +8,11 @@
 
 html {
   height: 100%;
+  --tawssila-ink: #102a43;
+  --tawssila-muted: #6b7c93;
+  --tawssila-line: #e7edf4;
+  --tawssila-blue-soft: #eef5ff;
+  --tawssila-green: #22a06b;
   --tawssila-navy: #102b4e;
   --tawssila-blue: #245a8e;
   --tawssila-orange: #f18837;
@@ -41,5 +46,8 @@ body {
   margin: 0;
   height: 100%;
   font-family: Inter, Roboto, 'Segoe UI', sans-serif;
+  background: #f5f7fb;
 }
 * { box-sizing: border-box; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
