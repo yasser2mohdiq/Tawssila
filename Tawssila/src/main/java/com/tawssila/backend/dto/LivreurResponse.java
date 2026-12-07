@@ -11,6 +11,7 @@ public record LivreurResponse(
         Long zoneId,
         String zoneNom,
         Long vehiculeId,
-        String vehiculeMatricule
+        String vehiculeMatricule,
+        String vehiculeType
 ) {
 }

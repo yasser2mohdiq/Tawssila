@@ -1,0 +1,49 @@
+:host {
+  display: inline-flex;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+
+  &[data-status='EN_COURS_DE_LIVRAISON'] {
+    background: #eff6ff;
+    color: #1d4ed8;
+
+    .status-dot {
+      background: var(--primary-light, #2563eb);
+    }
+  }
+
+  &[data-status='ACTIVE'] {
+    background: #f0fdf4;
+    color: #15803d;
+
+    .status-dot {
+      background: var(--success, #16a34a);
+    }
+  }
+
+  &[data-status='EN_ATTENTE'] {
+    background: #f3f4f6;
+    color: #4b5563;
+
+    .status-dot {
+      background: var(--muted, #6b7280);
+    }
+  }
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}

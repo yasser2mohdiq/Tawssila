@@ -17,6 +17,16 @@ public class LivreurCommandeController {
 
     private final CommandeService commandeService;
 
+    @GetMapping("/disponibles")
+    public List<CommandeResponse> disponibles() {
+        return commandeService.commandesDisponibles();
+    }
+
+    @PostMapping("/{id}/accepter")
+    public CommandeResponse accepter(Authentication authentication, @PathVariable Long id) {
+        return commandeService.accepter(authentication.getName(), id);
+    }
+
     @GetMapping
     public List<CommandeResponse> mesCommandes(Authentication authentication) {
         return commandeService.mesCommandesLivreur(authentication.getName());

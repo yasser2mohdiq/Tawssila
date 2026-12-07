@@ -1,0 +1,46 @@
+<div class="page-stack">
+  @if (error()) {
+    <div class="alert error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2>Mes statistiques de livraison</h2>
+        <p class="subtitle">Suivi de vos livraisons réussies, incidents et taux de performance.</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">
+        <mat-icon>refresh</mat-icon>
+        <span>Actualiser</span>
+      </button>
+    </header>
+
+    @if (loading()) {
+      <p class="muted">Chargement…</p>
+    } @else if (stats(); as s) {
+      <div class="kpi-grid">
+        <app-kpi-card
+          label="Colis livrés"
+          [value]="s.totalLivraisons"
+          caption="Livraisons confirmées"
+          icon="check_circle"
+          tone="green"
+        />
+        <app-kpi-card
+          label="Incidents / Échecs"
+          [value]="s.totalEchecs"
+          caption="Incidents déclarés"
+          icon="report_problem"
+          tone="orange"
+        />
+        <app-kpi-card
+          label="Taux de réussite"
+          [value]="s.tauxReussite + '%'"
+          caption="Performance globale"
+          icon="insights"
+          tone="blue"
+        />
+      </div>
+    }
+  </section>
+</div>

@@ -1,0 +1,185 @@
+<div class="page-stack">
+  <section class="kpi-grid">
+    <app-kpi-card
+      label="Total livreurs"
+      [value]="totalCount()"
+      caption="Flotte enregistrée"
+      icon="two_wheeler"
+      tone="blue"
+    />
+    <app-kpi-card
+      label="Disponibles"
+      [value]="availableCount()"
+      caption="Prêts pour une tournée"
+      icon="check_circle"
+      tone="green"
+    />
+    <app-kpi-card
+      label="Actifs"
+      [value]="activeCount()"
+      caption="Comptes validés"
+      icon="verified_user"
+      tone="purple"
+    />
+    <app-kpi-card
+      label="En attente"
+      [value]="pendingCount()"
+      caption="À activer par l'admin"
+      icon="pending_actions"
+      tone="orange"
+    />
+  </section>
+
+  @if (error()) {
+    <div class="alert error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2>Équipe de livraison</h2>
+        <p class="subtitle">Consultez la disponibilité, les statistiques et les documents des livreurs.</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">
+        <mat-icon>refresh</mat-icon>
+        <span>Actualiser</span>
+      </button>
+    </header>
+
+    <div class="toolbar">
+      <div class="filter-pills">
+        <button type="button" [class.active]="!onlyAvailable()" (click)="onlyAvailable.set(false)">
+          Tous ({{ totalCount() }})
+        </button>
+        <button type="button" [class.active]="onlyAvailable()" (click)="onlyAvailable.set(true)">
+          Disponibles uniquement ({{ availableCount() }})
+        </button>
+      </div>
+
+      <input
+        type="search"
+        class="table-search"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+        placeholder="Rechercher par nom, téléphone, zone, matricule..."
+      />
+    </div>
+
+    @if (loading()) {
+      <p class="muted">Chargement des livreurs…</p>
+    } @else if (filteredLivreurs().length === 0) {
+      <p class="muted">Aucun livreur trouvé.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Livreur</th>
+              <th>Contact / CIN</th>
+              <th>Zone & Véhicule</th>
+              <th>Disponibilité</th>
+              <th>Compte</th>
+              <th class="right">Détails</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of filteredLivreurs(); track l.id) {
+              <tr>
+                <td>
+                  <div class="col-main">{{ l.nom }}</div>
+                  <small class="muted">{{ l.email }}</small>
+                </td>
+                <td>
+                  <div>{{ l.telephone || '—' }}</div>
+                  <small class="muted">CIN : {{ l.cin || '—' }}</small>
+                </td>
+                <td>
+                  <div>{{ l.zoneNom || 'Zone non assignée' }}</div>
+                  <small class="muted">{{ l.vehiculeMatricule || 'Aucun véhicule' }}</small>
+                </td>
+                <td>
+                  <span class="pill" [class.ok]="l.disponible" [class.muted-pill]="!l.disponible">
+                    <span class="dot"></span>
+                    {{ l.disponible ? 'Disponible' : 'En course / Indispo' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="pill" [class.ok]="l.actif" [class.ko]="!l.actif">
+                    <span class="dot"></span>
+                    {{ l.actif ? 'Actif' : 'Inactif' }}
+                  </span>
+                </td>
+                <td class="right">
+                  <button type="button" class="btn-secondary small" (click)="inspect(l)">
+                    <mat-icon>insights</mat-icon>
+                    <span>{{ selectedLivreur()?.id === l.id ? 'Fermer' : 'Stats & Docs' }}</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  @if (selectedLivreur(); as liv) {
+    <section class="panel details-panel">
+      <header class="panel-header">
+        <div>
+          <h2>Dossier de {{ liv.nom }}</h2>
+          <p class="subtitle">Performances de livraison et pièces justificatives.</p>
+        </div>
+        <button type="button" class="btn-secondary" (click)="selectedLivreur.set(null)">
+          <mat-icon>close</mat-icon>
+          <span>Fermer</span>
+        </button>
+      </header>
+
+      <div class="details-grid">
+        <div class="subcard">
+          <h3>Statistiques</h3>
+          @if (loadingDetails()) {
+            <p class="muted">Chargement…</p>
+          } @else if (selectedStats(); as st) {
+            <div class="stat-rows">
+              <div class="stat-row">
+                <span>Total livraisons</span>
+                <strong>{{ st.totalLivraisons }}</strong>
+              </div>
+              <div class="stat-row">
+                <span>Incidents / Échecs</span>
+                <strong>{{ st.totalEchecs }}</strong>
+              </div>
+              <div class="stat-row">
+                <span>Taux de réussite</span>
+                <strong>{{ st.tauxReussite }}%</strong>
+              </div>
+            </div>
+          } @else {
+            <p class="muted">Aucune statistique disponible.</p>
+          }
+        </div>
+
+        <div class="subcard">
+          <h3>Documents déposés ({{ selectedDocs().length }})</h3>
+          @if (selectedDocs().length === 0) {
+            <p class="muted">Aucun document transmis par ce livreur.</p>
+          } @else {
+            <ul class="docs-list">
+              @for (doc of selectedDocs(); track doc.id) {
+                <li>
+                  <div>
+                    <strong>{{ doc.type }}</strong>
+                    <div class="muted">{{ doc.nomFichier }}</div>
+                  </div>
+                  <small class="muted">{{ doc.uploadedAt | date: 'shortDate' }}</small>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    </section>
+  }
+</div>

@@ -3,6 +3,7 @@ package com.tawssila.backend.service;
 import com.tawssila.backend.dto.NotificationResponse;
 import com.tawssila.backend.entity.Notification;
 import com.tawssila.backend.entity.Utilisateur;
+import com.tawssila.backend.enums.RoleNom;
 import com.tawssila.backend.exception.ResourceNotFoundException;
 import com.tawssila.backend.repository.NotificationRepository;
 import com.tawssila.backend.repository.UtilisateurRepository;
@@ -29,6 +30,18 @@ public class NotificationService {
         n.setType(type);
         n.setMessage(message);
         notificationRepository.save(n);
+    }
+
+    @Transactional
+    public void notifierAdmins(String type, String message) {
+        utilisateurRepository.findByRoleNomIn(List.of(RoleNom.ADMIN))
+                .forEach(u -> notifier(u, type, message));
+    }
+
+    @Transactional
+    public void notifierAdminsEtDispatchers(String type, String message) {
+        utilisateurRepository.findByRoleNomIn(List.of(RoleNom.ADMIN, RoleNom.DISPATCHER))
+                .forEach(u -> notifier(u, type, message));
     }
 
     @Transactional(readOnly = true)

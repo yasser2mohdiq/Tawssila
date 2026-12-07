@@ -1,0 +1,99 @@
+<header class="topbar">
+  <div class="topbar-left">
+    <button
+      type="button"
+      class="burger-btn"
+      aria-label="Ouvrir le menu"
+      (click)="menuToggle.emit()"
+    >
+      <mat-icon>menu</mat-icon>
+    </button>
+    <h1 class="page-title">{{ pageTitle() }}</h1>
+  </div>
+
+  @if (isAdminOrDispatcher()) {
+    <div class="search-wrapper">
+      <mat-icon class="search-icon" aria-hidden="true">search</mat-icon>
+      <input
+        type="search"
+        class="search-input"
+        [value]="searchQuery()"
+        (input)="onSearchInput($event)"
+        placeholder="Rechercher un colis, un livreur, une tournée..."
+        aria-label="Rechercher un colis, un livreur, une tournée"
+      />
+      @if (searchQuery()) {
+        <button
+          type="button"
+          class="clear-btn"
+          aria-label="Effacer la recherche"
+          (click)="clearSearch()"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+    </div>
+  } @else {
+    <span class="topbar-spacer"></span>
+  }
+
+  <div class="topbar-right">
+    <div class="notif-wrap">
+      <button
+        type="button"
+        class="notif-btn"
+        aria-label="Notifications"
+        title="Notifications"
+        (click)="toggleNotifications()"
+      >
+        <mat-icon>notifications_none</mat-icon>
+        @if (unreadCount() > 0) {
+          <span class="notif-badge">{{ unreadCount() }}</span>
+        }
+      </button>
+
+      @if (notificationsOpen()) {
+        <div class="notif-dropdown" role="dialog" aria-label="Notifications">
+          <div class="notif-head">
+            <strong>Notifications</strong>
+            @if (notifications().length > 0) {
+              <button type="button" class="mark-all" (click)="markAllRead()">Tout lire</button>
+            }
+          </div>
+          @if (notifications().length === 0) {
+            <p class="notif-empty">Aucune nouvelle notification pour le moment.</p>
+          } @else {
+            <ul class="notif-list">
+              @for (n of notifications(); track n.id) {
+                <li [class.unread]="!n.lue" (click)="markRead(n)">
+                  <span class="notif-type">{{ n.type }}</span>
+                  <p>{{ n.message }}</p>
+                  <small>{{ n.createdAt | date:'short' }}</small>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="user-profile">
+      <div class="user-avatar" aria-hidden="true">{{ userInitials() }}</div>
+      <div class="user-meta">
+        <strong class="user-name">{{ userName() }}</strong>
+        <span class="user-role">{{ userRoleLabel() }}</span>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="logout-btn"
+      aria-label="Déconnexion"
+      title="Déconnexion"
+      (click)="logout()"
+    >
+      <mat-icon aria-hidden="true">logout</mat-icon>
+      <span class="logout-label">Déconnexion</span>
+    </button>
+  </div>
+</header>

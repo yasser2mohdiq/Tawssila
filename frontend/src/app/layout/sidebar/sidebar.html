@@ -1,0 +1,47 @@
+<aside
+  class="sidebar"
+  [class.is-open]="mobileOpen()"
+  aria-label="Navigation principale"
+>
+  <div class="sidebar-top">
+    <a class="brand" [routerLink]="homeLink()" (click)="onItemClick()">
+      <span class="brand-logo" aria-hidden="true">
+        <mat-icon>local_shipping</mat-icon>
+      </span>
+      <span class="brand-text">
+        <strong>Tawssila</strong>
+        <small>Gestion de livraison</small>
+      </span>
+    </a>
+
+    <button
+      type="button"
+      class="close-btn"
+      aria-label="Fermer le menu"
+      (click)="closeDrawer.emit()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <nav class="nav-list">
+    @for (item of visibleItems(); track item.link) {
+      <a
+        class="nav-item"
+        [routerLink]="item.link"
+        routerLinkActive="active"
+        (click)="onItemClick()"
+      >
+        <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+        <span>{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="footer-badge">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span>Système opérationnel</span>
+    </div>
+  </div>
+</aside>

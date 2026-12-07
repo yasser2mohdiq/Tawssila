@@ -11,7 +11,6 @@ import com.tawssila.backend.exception.ResourceNotFoundException;
 import com.tawssila.backend.repository.CommandeRepository;
 import com.tawssila.backend.repository.IncidentRepository;
 import com.tawssila.backend.repository.LivreurRepository;
-import com.tawssila.backend.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,6 +52,8 @@ public class IncidentService {
         statsLivreurService.incrementerEchec(livreur);
         notificationService.notifier(commande.getClient(), "INCIDENT",
                 "Un incident a été signalé sur votre commande #" + commande.getId() + " (" + request.type() + ")");
+        notificationService.notifierAdminsEtDispatchers("INCIDENT",
+                "Incident signalé par " + livreur.getNom() + " sur la commande #" + commande.getId() + " (" + request.type() + ")");
         return toResponse(saved);
     }
 

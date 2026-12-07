@@ -1,0 +1,84 @@
+<div class="page-stack">
+  @if (message()) {
+    <div class="alert success" role="status">{{ message() }}</div>
+  }
+  @if (error()) {
+    <div class="alert error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2>Incidents de livraison</h2>
+        <p class="subtitle">
+          Suivez les incidents signalés par les livreurs et reprogrammez les livraisons.
+        </p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">
+        <mat-icon>refresh</mat-icon>
+        <span>Actualiser</span>
+      </button>
+    </header>
+
+    <div class="filter-pills">
+      <button type="button" [class.active]="!onlyPending()" (click)="setFilter(false)">
+        Tous les incidents
+      </button>
+      <button type="button" [class.active]="onlyPending()" (click)="setFilter(true)">
+        À reprogrammer ({{ pendingCount() }})
+      </button>
+    </div>
+
+    @if (loading()) {
+      <p class="muted">Chargement des incidents…</p>
+    } @else if (incidents().length === 0) {
+      <p class="muted">Aucun incident signalé.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Incident</th>
+              <th>Commande</th>
+              <th>Livreur</th>
+              <th>Description</th>
+              <th>Reprogrammation</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (inc of incidents(); track inc.id) {
+              <tr>
+                <td>
+                  <span class="type-pill">{{ typeLabel(inc.type) }}</span>
+                  <div class="muted">{{ inc.createdAt | date: 'short' }}</div>
+                </td>
+                <td><strong>#{{ inc.commandeId }}</strong></td>
+                <td>{{ inc.livreurNom }}</td>
+                <td>{{ inc.description || '—' }}</td>
+                <td>
+                  @if (inc.reprogrammeLe) {
+                    <span class="reprog-ok">
+                      <mat-icon>event_available</mat-icon>
+                      Reprogrammé le {{ inc.reprogrammeLe | date: 'mediumDate' }}
+                    </span>
+                  } @else {
+                    <div class="reprog-form">
+                      <input
+                        type="date"
+                        [ngModel]="dateFor(inc.id)"
+                        (ngModelChange)="setDate(inc.id, $event)"
+                      />
+                      <button type="button" class="btn-primary" (click)="reprogrammer(inc)">
+                        Reprogrammer
+                      </button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

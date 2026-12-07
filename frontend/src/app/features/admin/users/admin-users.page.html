@@ -1,0 +1,230 @@
+<div class="page-stack">
+  <section class="kpi-grid">
+    <app-kpi-card
+      label="Total utilisateurs"
+      [value]="total()"
+      caption="Comptes enregistrés"
+      icon="group"
+      tone="blue"
+    />
+    <app-kpi-card
+      label="Clients"
+      [value]="clientsCount()"
+      caption="Comptes clients"
+      icon="person"
+      tone="green"
+    />
+    <app-kpi-card
+      label="Livreurs"
+      [value]="livreursCount()"
+      caption="Comptes livreurs"
+      icon="two_wheeler"
+      tone="orange"
+    />
+    <app-kpi-card
+      label="Comptes inactifs"
+      [value]="pendingCount()"
+      caption="À activer / désactivés"
+      icon="pending_actions"
+      tone="purple"
+    />
+  </section>
+
+  @if (message()) {
+    <div class="alert success" role="status">{{ message() }}</div>
+  }
+  @if (error()) {
+    <div class="alert error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2>Gestion des utilisateurs</h2>
+        <p class="subtitle">Activez ou désactivez les comptes Clients, Livreurs et Dispatchers.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-secondary" (click)="load()">
+          <mat-icon>refresh</mat-icon>
+          <span>Actualiser</span>
+        </button>
+        <button
+          type="button"
+          class="btn-primary"
+          (click)="showCreateForm.set(!showCreateForm())"
+        >
+          <mat-icon>{{ showCreateForm() ? 'close' : 'person_add' }}</mat-icon>
+          <span>{{ showCreateForm() ? 'Fermer' : 'Nouvel utilisateur' }}</span>
+        </button>
+      </div>
+    </header>
+
+    @if (showCreateForm()) {
+      <form class="create-form" (ngSubmit)="createUser()">
+        <div class="form-grid">
+          <label>
+            <span>Nom complet</span>
+            <input
+              type="text"
+              [ngModel]="newNom()"
+              (ngModelChange)="newNom.set($event)"
+              name="nom"
+              placeholder="Ex: Nadia Bennani"
+              required
+            />
+          </label>
+          <label>
+            <span>Email</span>
+            <input
+              type="email"
+              [ngModel]="newEmail()"
+              (ngModelChange)="newEmail.set($event)"
+              name="email"
+              placeholder="email@tawssila.ma"
+              required
+            />
+          </label>
+          <label>
+            <span>Mot de passe (min. 8 car.)</span>
+            <input
+              type="password"
+              [ngModel]="newPassword()"
+              (ngModelChange)="newPassword.set($event)"
+              name="password"
+              required
+            />
+          </label>
+          <label>
+            <span>Téléphone</span>
+            <input
+              type="tel"
+              [ngModel]="newTelephone()"
+              (ngModelChange)="newTelephone.set($event)"
+              name="telephone"
+              placeholder="+212 6..."
+            />
+          </label>
+          <label>
+            <span>Rôle</span>
+            <select [ngModel]="newRole()" (ngModelChange)="newRole.set($event)" name="role">
+              <option value="CLIENT">Client</option>
+              <option value="LIVREUR">Livreur</option>
+              <option value="DISPATCHER">Dispatcher</option>
+              <option value="ADMIN">Administrateur</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" [disabled]="creating()">
+            {{ creating() ? 'Création…' : 'Créer le compte' }}
+          </button>
+        </div>
+      </form>
+    }
+
+    <div class="toolbar">
+      <div class="filter-pills">
+        <button
+          type="button"
+          [class.active]="roleFilter() === 'ALL'"
+          (click)="roleFilter.set('ALL')"
+        >
+          Tous ({{ total() }})
+        </button>
+        <button
+          type="button"
+          [class.active]="roleFilter() === 'PENDING'"
+          (click)="roleFilter.set('PENDING')"
+        >
+          Inactifs / En attente ({{ pendingCount() }})
+        </button>
+        <button
+          type="button"
+          [class.active]="roleFilter() === 'LIVREUR'"
+          (click)="roleFilter.set('LIVREUR')"
+        >
+          Livreurs ({{ livreursCount() }})
+        </button>
+        <button
+          type="button"
+          [class.active]="roleFilter() === 'CLIENT'"
+          (click)="roleFilter.set('CLIENT')"
+        >
+          Clients ({{ clientsCount() }})
+        </button>
+        <button
+          type="button"
+          [class.active]="roleFilter() === 'DISPATCHER'"
+          (click)="roleFilter.set('DISPATCHER')"
+        >
+          Dispatchers
+        </button>
+      </div>
+
+      <input
+        type="search"
+        class="table-search"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+        placeholder="Filtrer par nom, email ou téléphone..."
+      />
+    </div>
+
+    @if (loading()) {
+      <p class="muted">Chargement des utilisateurs…</p>
+    } @else if (filteredUsers().length === 0) {
+      <p class="muted">Aucun utilisateur trouvé.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>E-mail</th>
+              <th>Téléphone</th>
+              <th>Rôle</th>
+              <th>Statut</th>
+              <th class="right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of filteredUsers(); track u.id) {
+              <tr>
+                <td><strong>{{ u.nom }}</strong></td>
+                <td>{{ u.email }}</td>
+                <td>{{ u.telephone || '—' }}</td>
+                <td>
+                  <span class="role-chip" [attr.data-role]="u.role">
+                    {{ roleLabel(u.role) }}
+                  </span>
+                </td>
+                <td>
+                  <span class="status-pill" [class.ok]="u.actif" [class.ko]="!u.actif">
+                    <span class="dot"></span>
+                    {{ u.actif ? 'Actif' : 'Inactif' }}
+                  </span>
+                </td>
+                <td class="right">
+                  @if (u.role !== 'ADMIN') {
+                    <button
+                      type="button"
+                      class="toggle-btn"
+                      [class.activate]="!u.actif"
+                      [class.deactivate]="u.actif"
+                      (click)="toggleActive(u)"
+                    >
+                      <mat-icon>{{ u.actif ? 'block' : 'check_circle' }}</mat-icon>
+                      <span>{{ u.actif ? 'Désactiver' : 'Activer' }}</span>
+                    </button>
+                  } @else {
+                    <span class="muted">Protégé</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

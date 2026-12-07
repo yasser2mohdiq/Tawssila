@@ -41,6 +41,7 @@ public class AuthService {
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -69,6 +70,12 @@ public class AuthService {
         utilisateur.setRole(userRole);
 
         utilisateurRepository.save(utilisateur);
+        notificationService.notifierAdmins(
+                "NOUVEL_UTILISATEUR",
+                livreur
+                        ? "Nouveau livreur inscrit (" + utilisateur.getNom() + ") — en attente d'activation."
+                        : "Nouveau client inscrit : " + utilisateur.getNom()
+        );
         return toAuthResponse(utilisateur);
     }
 
@@ -135,7 +142,15 @@ public class AuthService {
             throw new InvalidRoleException("Vous ne pouvez pas désactiver votre propre compte");
         }
         utilisateur.setActif(actif);
+        if (actif && utilisateur instanceof Livreur livreur) {
+            livreur.setDisponible(true);
+        }
         utilisateurRepository.save(utilisateur);
+        notificationService.notifier(
+                utilisateur,
+                actif ? "COMPTE_ACTIVE" : "COMPTE_DESACTIVE",
+                actif ? "Votre compte Tawssila a été activé par l'administrateur." : "Votre compte Tawssila a été désactivé."
+        );
         return toUserResponse(utilisateur);
     }
 

@@ -1,0 +1,205 @@
+<div class="page-stack">
+  <section class="kpi-grid">
+    <app-kpi-card
+      label="Total commandes"
+      [value]="totalCount()"
+      caption="Toutes zones confondues"
+      icon="receipt_long"
+      tone="blue"
+    />
+    <app-kpi-card
+      label="À assigner"
+      [value]="createdCount()"
+      caption="En attente de livreur"
+      icon="hourglass_top"
+      tone="orange"
+    />
+    <app-kpi-card
+      label="En livraison"
+      [value]="inProgressCount()"
+      caption="Assignées ou en cours"
+      icon="local_shipping"
+      tone="purple"
+    />
+    <app-kpi-card
+      label="Livrées"
+      [value]="deliveredCount()"
+      caption="Colis remis avec succès"
+      icon="check_circle"
+      tone="green"
+    />
+  </section>
+
+  @if (message()) {
+    <div class="alert success" role="status">{{ message() }}</div>
+  }
+  @if (error()) {
+    <div class="alert error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2>{{ isColisView() ? 'Suivi des colis & étiquettes' : 'Gestion des commandes' }}</h2>
+        <p class="subtitle">
+          {{
+            isColisView()
+              ? 'Consultez les numéros de suivi, tarifs, paiements et historiques de chaque colis.'
+              : 'Filtrez les commandes clients et assignez-les aux livreurs actifs.'
+          }}
+        </p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">
+        <mat-icon>refresh</mat-icon>
+        <span>Actualiser</span>
+      </button>
+    </header>
+
+    <div class="toolbar">
+      <div class="filter-pills">
+        <button type="button" [class.active]="statusFilter() === 'ALL'" (click)="statusFilter.set('ALL')">
+          Toutes ({{ totalCount() }})
+        </button>
+        <button type="button" [class.active]="statusFilter() === 'CREEE'" (click)="statusFilter.set('CREEE')">
+          Créées ({{ createdCount() }})
+        </button>
+        <button type="button" [class.active]="statusFilter() === 'ASSIGNEE'" (click)="statusFilter.set('ASSIGNEE')">
+          Assignées
+        </button>
+        <button type="button" [class.active]="statusFilter() === 'EN_COURS'" (click)="statusFilter.set('EN_COURS')">
+          En cours
+        </button>
+        <button type="button" [class.active]="statusFilter() === 'LIVREE'" (click)="statusFilter.set('LIVREE')">
+          Livrées ({{ deliveredCount() }})
+        </button>
+        <button type="button" [class.active]="statusFilter() === 'ANNULEE'" (click)="statusFilter.set('ANNULEE')">
+          Annulées
+        </button>
+      </div>
+
+      <input
+        type="search"
+        class="table-search"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+        placeholder="Rechercher par tracking, client, livreur, zone..."
+      />
+    </div>
+
+    @if (loading()) {
+      <p class="muted">Chargement des commandes…</p>
+    } @else if (filteredOrders().length === 0) {
+      <p class="muted">Aucune commande ne correspond à votre recherche.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Colis / Tracking</th>
+              <th>Client</th>
+              <th>Itinéraire & Zone</th>
+              <th>Montant</th>
+              <th>Statut</th>
+              <th>Livreur / Assignation</th>
+              <th class="right">Historique</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of filteredOrders(); track order.id) {
+              <tr>
+                <td>
+                  <div class="col-main">#{{ order.id }}</div>
+                  @if (order.trackingNumber) {
+                    <a
+                      class="tracking-link"
+                      [routerLink]="['/tracking', order.trackingNumber]"
+                      target="_blank"
+                    >
+                      {{ order.trackingNumber }}
+                    </a>
+                  } @else {
+                    <span class="muted">—</span>
+                  }
+                </td>
+                <td>
+                  <div class="col-main">{{ order.clientNom }}</div>
+                  <small class="muted">{{ order.creeLe | date: 'short' }}</small>
+                </td>
+                <td>
+                  <div class="route-cell">
+                    <span><b>De :</b> {{ order.adresseDepart }}</span>
+                    <span><b>À :</b> {{ order.adresseArrivee }}</span>
+                    <small class="muted">{{ order.zoneNom }}</small>
+                  </div>
+                </td>
+                <td>
+                  <div class="col-main">{{ order.tarif }} DH</div>
+                  <small class="muted">{{ order.modePaiement || 'COD' }}</small>
+                </td>
+                <td>
+                  <span class="status-badge" [attr.data-status]="order.statut">
+                    {{ statusLabel(order.statut) }}
+                  </span>
+                </td>
+                <td>
+                  @if (order.statut === 'CREEE') {
+                    <div class="assign-box">
+                      <select
+                        [ngModel]="selectedLivreurFor(order.id)"
+                        (ngModelChange)="setSelectedLivreur(order.id, +$event)"
+                      >
+                        @for (liv of availableLivreurs(); track liv.id) {
+                          <option [value]="liv.id">
+                            {{ liv.nom }} {{ liv.disponible ? '(Dispo)' : '(Occupé)' }}
+                          </option>
+                        }
+                      </select>
+                      <button type="button" class="btn-assign" (click)="assignOrder(order)">
+                        Assigner
+                      </button>
+                    </div>
+                  } @else {
+                    <span>{{ order.livreurNom || 'Non assigné' }}</span>
+                  }
+                </td>
+                <td class="right">
+                  <button
+                    type="button"
+                    class="btn-history"
+                    (click)="toggleHistory(order.id)"
+                  >
+                    <mat-icon>history</mat-icon>
+                    <span>{{ activeHistoryOrderId() === order.id ? 'Masquer' : 'Voir' }}</span>
+                  </button>
+                </td>
+              </tr>
+              @if (activeHistoryOrderId() === order.id) {
+                <tr class="history-row">
+                  <td colspan="7">
+                    @if (loadingHistory()) {
+                      <span class="muted">Chargement de l'historique…</span>
+                    } @else if (historyItems().length === 0) {
+                      <span class="muted">Aucun événement enregistré.</span>
+                    } @else {
+                      <div class="history-list">
+                        @for (h of historyItems(); track h.date + h.statut) {
+                          <div class="history-item">
+                            <span class="status-badge" [attr.data-status]="h.statut">
+                              {{ statusLabel(h.statut) }}
+                            </span>
+                            <span class="history-date">{{ h.date | date: 'medium' }}</span>
+                            <span class="muted">{{ h.commentaire || 'Mise à jour statut' }}</span>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

@@ -1,0 +1,77 @@
+<div class="page-stack">
+  @if (message()) {
+    <div class="alert success" role="status">{{ message() }}</div>
+  }
+  @if (error()) {
+    <div class="alert error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2>Mes pièces justificatives</h2>
+        <p class="subtitle">Téléversez votre CIN, permis de conduire, carte grise ou assurance.</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">
+        <mat-icon>refresh</mat-icon>
+        <span>Actualiser</span>
+      </button>
+    </header>
+
+    <form class="upload-row" (ngSubmit)="upload()">
+      <label>
+        <span>Type de document</span>
+        <select [ngModel]="docType()" (ngModelChange)="docType.set($event)" name="docType">
+          <option value="CIN">Carte nationale (CIN)</option>
+          <option value="PERMIS_CONDUIRE">Permis de conduire</option>
+          <option value="CARTE_GRISE">Carte grise</option>
+          <option value="ASSURANCE">Attestation d'assurance</option>
+        </select>
+      </label>
+
+      <label>
+        <span>Fichier (PDF, PNG, JPG)</span>
+        <input type="file" (change)="onFileSelected($event)" />
+      </label>
+
+      <button type="submit" class="btn-primary" [disabled]="uploading() || !selectedFile()">
+        <mat-icon>upload_file</mat-icon>
+        <span>{{ uploading() ? 'Envoi…' : 'Téléverser' }}</span>
+      </button>
+    </form>
+
+    @if (loading()) {
+      <p class="muted">Chargement…</p>
+    } @else if (documents().length === 0) {
+      <p class="muted">Aucun document déposé pour le moment.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Nom du fichier</th>
+              <th>Date d'envoi</th>
+              <th class="right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (doc of documents(); track doc.id) {
+              <tr>
+                <td><span class="doc-pill">{{ doc.type }}</span></td>
+                <td><strong>{{ doc.nomFichier }}</strong></td>
+                <td>{{ doc.uploadedAt | date: 'medium' }}</td>
+                <td class="right">
+                  <button type="button" class="btn-danger" (click)="remove(doc.id)">
+                    <mat-icon>delete</mat-icon>
+                    <span>Supprimer</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

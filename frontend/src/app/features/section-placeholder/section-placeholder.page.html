@@ -1,0 +1,11 @@
+<section class="placeholder-card">
+  <div class="placeholder-icon" aria-hidden="true">
+    <mat-icon>{{ section().icon }}</mat-icon>
+  </div>
+  <h2>{{ section().title }}</h2>
+  <p>{{ section().description }}</p>
+  <a class="back-link" routerLink="/dashboard">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    <span>Retour au Dashboard</span>
+  </a>
+</section>

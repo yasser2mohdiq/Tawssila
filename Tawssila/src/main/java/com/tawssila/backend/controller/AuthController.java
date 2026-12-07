@@ -8,7 +8,6 @@ import com.tawssila.backend.dto.RefreshRequest;
 import com.tawssila.backend.dto.RegisterRequest;
 import com.tawssila.backend.dto.ResetPasswordRequest;
 import com.tawssila.backend.dto.UserResponse;
-import com.tawssila.backend.dto.VerifyEmailRequest;
 import com.tawssila.backend.service.AuthService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -34,6 +33,19 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    @PostMapping("/refresh")
+    public AuthResponse refresh(@Valid @RequestBody RefreshRequest request) {
+        return authService.refresh(request);
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@RequestBody(required = false) RefreshRequest request) {
+        if (request != null && request.refreshToken() != null && !request.refreshToken().isBlank()) {
+            authService.logout(request.refreshToken());
+        }
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/forgot-password")
