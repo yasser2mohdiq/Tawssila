@@ -1,0 +1,80 @@
+<div class="page-stack">
+  @if (message()) {
+    <div class="alert success">{{ message() }}</div>
+  }
+  @if (error()) {
+    <div class="alert error">{{ error() }}</div>
+  }
+
+  <section class="panel">
+    <h2>{{ editingId() ? 'Modifier le véhicule' : 'Ajouter un véhicule' }}</h2>
+    <form class="inline-form" (ngSubmit)="save()">
+      <label>
+        <span>Type</span>
+        <select [ngModel]="type()" (ngModelChange)="type.set($event)" name="type">
+          <option value="VELO">Vélo</option>
+          <option value="MOTO">Moto</option>
+          <option value="VOITURE">Voiture</option>
+          <option value="CAMIONNETTE">Camionnette</option>
+        </select>
+      </label>
+      <label>
+        <span>Matricule</span>
+        <input
+          type="text"
+          [ngModel]="matricule()"
+          (ngModelChange)="matricule.set($event)"
+          name="matricule"
+          placeholder="Ex: 48210-B-6"
+          required
+        />
+      </label>
+      <div class="form-btns">
+        <button type="submit" class="btn-primary">
+          <mat-icon>{{ editingId() ? 'save' : 'add' }}</mat-icon>
+          <span>{{ editingId() ? 'Enregistrer' : 'Ajouter' }}</span>
+        </button>
+        @if (editingId()) {
+          <button type="button" class="btn-secondary" (click)="resetForm()">Annuler</button>
+        }
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Flotte de véhicules ({{ vehicules().length }})</h2>
+    </div>
+    @if (loading()) {
+      <p class="muted">Chargement…</p>
+    } @else if (vehicules().length === 0) {
+      <p class="muted">Aucun véhicule enregistré.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Type</th>
+              <th>Matricule</th>
+              <th class="right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of vehicules(); track v.id) {
+              <tr>
+                <td>#{{ v.id }}</td>
+                <td><span class="chip">{{ v.type }}</span></td>
+                <td><strong>{{ v.matricule }}</strong></td>
+                <td class="right actions">
+                  <button type="button" class="btn-secondary sm" (click)="edit(v)">Modifier</button>
+                  <button type="button" class="btn-danger sm" (click)="remove(v.id)">Supprimer</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

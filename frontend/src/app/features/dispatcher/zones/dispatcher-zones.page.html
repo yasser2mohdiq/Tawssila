@@ -1,0 +1,108 @@
+<div class="page-stack">
+  @if (message()) {
+    <div class="alert success" role="status">{{ message() }}</div>
+  }
+  @if (error()) {
+    <div class="alert error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2>{{ editingId() ? 'Modifier une zone' : 'Nouvelle zone de livraison' }}</h2>
+        <p class="subtitle">Définissez les tarifs de base et au kilomètre par secteur.</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">
+        <mat-icon>refresh</mat-icon>
+        <span>Actualiser</span>
+      </button>
+    </header>
+
+    <form class="form-row" (ngSubmit)="save()">
+      <label>
+        <span>Nom de la zone</span>
+        <input
+          type="text"
+          [ngModel]="nom()"
+          (ngModelChange)="nom.set($event)"
+          name="nom"
+          placeholder="Ex: Casablanca Maarif"
+          required
+        />
+      </label>
+
+      <label>
+        <span>Tarif de base (DH)</span>
+        <input
+          type="number"
+          step="0.5"
+          min="1"
+          [ngModel]="tarifBase()"
+          (ngModelChange)="tarifBase.set($event)"
+          name="tarifBase"
+          required
+        />
+      </label>
+
+      <label>
+        <span>Prix par km (DH)</span>
+        <input
+          type="number"
+          step="0.5"
+          min="0"
+          [ngModel]="prixParKm()"
+          (ngModelChange)="prixParKm.set($event)"
+          name="prixParKm"
+        />
+      </label>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          <mat-icon>{{ editingId() ? 'save' : 'add_location_alt' }}</mat-icon>
+          <span>{{ editingId() ? 'Mettre à jour' : 'Ajouter' }}</span>
+        </button>
+        @if (editingId()) {
+          <button type="button" class="btn-secondary" (click)="resetForm()">Annuler</button>
+        }
+      </div>
+    </form>
+
+    @if (loading()) {
+      <p class="muted">Chargement des zones…</p>
+    } @else if (zones().length === 0) {
+      <p class="muted">Aucune zone enregistrée pour le moment.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nom de la zone</th>
+              <th>Tarif de base</th>
+              <th>Prix / km</th>
+              <th class="right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (zone of zones(); track zone.id) {
+              <tr>
+                <td>#{{ zone.id }}</td>
+                <td><strong>{{ zone.nom }}</strong></td>
+                <td>{{ zone.tarifBase }} DH</td>
+                <td>{{ zone.prixParKm !== null ? zone.prixParKm + ' DH/km' : '—' }}</td>
+                <td class="right actions-cell">
+                  <button type="button" class="icon-btn" (click)="edit(zone)" title="Modifier">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button type="button" class="icon-btn danger" (click)="remove(zone.id)" title="Supprimer">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

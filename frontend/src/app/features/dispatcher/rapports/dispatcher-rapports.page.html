@@ -1,0 +1,71 @@
+<div class="page-stack">
+  <section class="kpi-grid">
+    <app-kpi-card
+      label="Commandes totales"
+      [value]="totalOrders()"
+      caption="Volume global"
+      icon="inventory_2"
+      tone="blue"
+    />
+    <app-kpi-card
+      label="Taux de livraison"
+      [value]="deliveryRate()"
+      caption="Colis livrés / total"
+      icon="verified"
+      tone="green"
+    />
+    <app-kpi-card
+      label="Chiffre d'affaires"
+      [value]="totalRevenue() + ' DH'"
+      caption="Hors commandes annulées"
+      icon="payments"
+      tone="orange"
+    />
+    <app-kpi-card
+      label="Note clients"
+      [value]="averageRating()"
+      [caption]="avisList().length + ' avis reçus'"
+      icon="star"
+      tone="purple"
+    />
+  </section>
+
+  @if (error()) {
+    <div class="alert error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2>Avis et satisfaction clients</h2>
+        <p class="subtitle">Retours déposés par les clients après livraison.</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">
+        <mat-icon>refresh</mat-icon>
+        <span>Actualiser</span>
+      </button>
+    </header>
+
+    @if (loading()) {
+      <p class="muted">Chargement des rapports…</p>
+    } @else if (avisList().length === 0) {
+      <p class="muted">Aucun avis client enregistré pour le moment.</p>
+    } @else {
+      <div class="avis-grid">
+        @for (a of avisList(); track a.id) {
+          <article class="avis-card">
+            <div class="avis-head">
+              <strong>{{ a.clientNom }}</strong>
+              <span class="note-pill">{{ a.note }} / 5 ★</span>
+            </div>
+            <p class="avis-body">{{ a.commentaire || 'Aucun commentaire saisi.' }}</p>
+            <div class="avis-foot">
+              <span>Commande #{{ a.commandeId }}</span>
+              <span>{{ a.createdAt | date: 'shortDate' }}</span>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</div>

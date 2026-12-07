@@ -1,0 +1,124 @@
+<div class="page-stack">
+  @if (message()) {
+    <div class="alert success" role="status">{{ message() }}</div>
+  }
+  @if (error()) {
+    <div class="alert error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2>{{ editingId() ? 'Modifier une adresse' : 'Nouvelle adresse' }}</h2>
+        <p class="subtitle">Enregistrez vos adresses fréquentes pour créer vos commandes plus vite.</p>
+      </div>
+    </header>
+
+    <form class="form-grid" (ngSubmit)="save()">
+      <label>
+        <span>Libellé (ex: Domicile, Bureau)</span>
+        <input
+          type="text"
+          [ngModel]="libelle()"
+          (ngModelChange)="libelle.set($event)"
+          name="libelle"
+          placeholder="Domicile"
+        />
+      </label>
+      <label>
+        <span>Rue / Numéro</span>
+        <input
+          type="text"
+          [ngModel]="rue()"
+          (ngModelChange)="rue.set($event)"
+          name="rue"
+          placeholder="Ex: 45 Bd d'Anfa"
+          required
+        />
+      </label>
+      <label>
+        <span>Ville</span>
+        <input
+          type="text"
+          [ngModel]="ville()"
+          (ngModelChange)="ville.set($event)"
+          name="ville"
+          required
+        />
+      </label>
+      <label>
+        <span>Code postal</span>
+        <input
+          type="text"
+          [ngModel]="codePostal()"
+          (ngModelChange)="codePostal.set($event)"
+          name="codePostal"
+          placeholder="20000"
+        />
+      </label>
+      <label class="checkbox-field">
+        <input
+          type="checkbox"
+          [ngModel]="principale()"
+          (ngModelChange)="principale.set($event)"
+          name="principale"
+        />
+        <span>Définir comme adresse principale</span>
+      </label>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          <mat-icon>{{ editingId() ? 'save' : 'add_location_alt' }}</mat-icon>
+          <span>{{ editingId() ? 'Enregistrer' : 'Ajouter l’adresse' }}</span>
+        </button>
+        @if (editingId()) {
+          <button type="button" class="btn-secondary" (click)="resetForm()">Annuler</button>
+        }
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2>Carnet d'adresses ({{ adresses().length }})</h2>
+        <p class="subtitle">Vos points de collecte et de livraison favoris.</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">
+        <mat-icon>refresh</mat-icon>
+        <span>Actualiser</span>
+      </button>
+    </header>
+
+    @if (loading()) {
+      <p class="muted">Chargement…</p>
+    } @else if (adresses().length === 0) {
+      <p class="muted">Aucune adresse enregistrée pour le moment.</p>
+    } @else {
+      <div class="cards-grid">
+        @for (addr of adresses(); track addr.id) {
+          <article class="addr-card">
+            <div class="addr-head">
+              <strong>{{ addr.libelle || 'Adresse' }}</strong>
+              @if (addr.principale) {
+                <span class="badge-main">Principale</span>
+              }
+            </div>
+            <p>{{ addr.rue }}</p>
+            <p class="muted">{{ addr.ville }} {{ addr.codePostal || '' }}</p>
+            <div class="addr-actions">
+              <button type="button" class="btn-secondary small" (click)="edit(addr)">
+                <mat-icon>edit</mat-icon>
+                <span>Modifier</span>
+              </button>
+              <button type="button" class="btn-danger small" (click)="remove(addr.id)">
+                <mat-icon>delete</mat-icon>
+                <span>Supprimer</span>
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</div>

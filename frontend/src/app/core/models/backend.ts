@@ -1,8 +1,11 @@
 import { UserRole } from './user';
 
-/** Enums and DTO shapes currently declared by the Spring Boot API. */
 export type ApiCommandeStatus = 'CREEE' | 'ASSIGNEE' | 'EN_COURS' | 'LIVREE' | 'ANNULEE';
 export type ApiVehicleType = 'VELO' | 'MOTO' | 'VOITURE' | 'CAMIONNETTE';
+export type ApiModePaiement = 'COD' | 'CARTE' | 'VIREMENT';
+export type ApiStatutPaiement = 'PAYE' | 'IMPAYE' | 'REMBOURSE';
+export type ApiStatutTournee = 'PLANIFIEE' | 'EN_COURS' | 'TERMINEE';
+export type ApiTypeIncident = 'CLIENT_ABSENT' | 'ADRESSE_INTROUVABLE' | 'COLIS_ENDOMMAGE' | 'AUTRE';
 
 export interface ApiCommande {
   id: number;
@@ -15,17 +18,137 @@ export interface ApiCommande {
   adresseDepart: string;
   adresseArrivee: string;
   description: string | null;
+  trackingNumber: string | null;
   statut: ApiCommandeStatus;
   tarif: number;
+  distanceKm: number | null;
   creeLe: string;
   assigneeLe: string | null;
   demarreeLe: string | null;
   livreeLe: string | null;
   annuleeLe: string | null;
+  modePaiement: ApiModePaiement | null;
+  statutPaiement: ApiStatutPaiement | null;
 }
 
-export interface ApiZone { id: number; nom: string; tarifBase: number; }
-export interface ApiVehicle { id: number; type: ApiVehicleType; matricule: string; }
-export interface ApiUser { id: number; email: string; nom: string; telephone: string | null; role: UserRole; actif: boolean; }
-export interface ApiUserRow { id: number; email: string; nom: string; telephone: string | null; role: string; actif: boolean; }
-export interface ApiTournee { id: number; livreurId: number; livreurNom: string; date: string; statut: string; commandeIds: number[]; }
+export interface ApiZone {
+  id: number;
+  nom: string;
+  tarifBase: number;
+  prixParKm: number | null;
+}
+
+export interface ApiVehicle {
+  id: number;
+  type: ApiVehicleType;
+  matricule: string;
+}
+
+export interface ApiUser {
+  id: number;
+  email: string;
+  nom: string;
+  telephone: string | null;
+  role: UserRole;
+  actif: boolean;
+}
+
+export interface ApiUserRow {
+  id: number;
+  email: string;
+  nom: string;
+  telephone: string | null;
+  role: UserRole | string;
+  actif: boolean;
+}
+
+export interface ApiLivreur {
+  id: number;
+  nom: string;
+  email: string;
+  telephone: string | null;
+  cin: string | null;
+  disponible: boolean;
+  actif: boolean;
+  zoneId: number | null;
+  zoneNom: string | null;
+  vehiculeId: number | null;
+  vehiculeMatricule: string | null;
+  vehiculeType?: ApiVehicleType | string | null;
+}
+
+export interface ApiTournee {
+  id: number;
+  livreurId: number;
+  livreurNom: string;
+  date: string;
+  statut: ApiStatutTournee;
+  commandeIds: number[];
+}
+
+export interface ApiHistorique {
+  statut: ApiCommandeStatus;
+  date: string;
+  commentaire: string | null;
+}
+
+export interface ApiAdresse {
+  id: number;
+  libelle: string | null;
+  rue: string;
+  ville: string;
+  codePostal: string | null;
+  principale: boolean;
+}
+
+export interface ApiAvis {
+  id: number;
+  commandeId: number;
+  clientNom: string;
+  note: number;
+  commentaire: string | null;
+  createdAt: string;
+}
+
+export interface ApiDocument {
+  id: number;
+  type: string;
+  nomFichier: string;
+  uploadedAt: string;
+}
+
+export interface ApiIncident {
+  id: number;
+  commandeId: number;
+  livreurNom: string;
+  type: ApiTypeIncident;
+  description: string | null;
+  reprogrammeLe: string | null;
+  createdAt: string;
+}
+
+export interface ApiStatsLivreur {
+  totalLivraisons: number;
+  totalEchecs: number;
+  tauxReussite: number;
+}
+
+export interface ApiNotification {
+  id: number;
+  type: string;
+  message: string;
+  lue: boolean;
+  createdAt: string;
+}
+
+export interface ApiTracking {
+  trackingNumber: string;
+  statut: ApiCommandeStatus;
+  zoneNom: string;
+  creeLe: string;
+  assigneeLe: string | null;
+  demarreeLe: string | null;
+  livreeLe: string | null;
+  annuleeLe: string | null;
+  historique: ApiHistorique[];
+}

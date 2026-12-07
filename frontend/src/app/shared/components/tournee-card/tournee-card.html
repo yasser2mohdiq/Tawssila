@@ -1,0 +1,65 @@
+<article
+  class="tournee-card"
+  [class.is-selected]="selected()"
+  tabindex="0"
+  role="button"
+  (click)="onSelect()"
+  (keydown.enter)="onSelect()"
+  (keydown.space)="$event.preventDefault(); onSelect()"
+>
+  <header class="card-header">
+    <h3 class="tournee-code">{{ tournee().code }}</h3>
+    <span class="gps-pill" [class.gps-off]="!tournee().gpsActif">
+      <mat-icon aria-hidden="true">location_on</mat-icon>
+      <span>GPS</span>
+    </span>
+  </header>
+
+  <div class="badge-row">
+    <app-status-badge [statut]="tournee().statut" />
+  </div>
+
+  <div class="info-block">
+    <span class="block-label">Livreur</span>
+    <strong class="driver-name">{{ tournee().livreur.nom }}</strong>
+    <div class="driver-phone">
+      <mat-icon aria-hidden="true">phone</mat-icon>
+      <span>{{ tournee().livreur.telephone }}</span>
+    </div>
+  </div>
+
+  <div class="info-block">
+    <span class="block-label">Véhicule / Zone</span>
+    <div class="vehicle-line">
+      <span class="vehicle-type">{{ tournee().livreur.vehiculeType }}</span>
+      <span class="dot-sep" aria-hidden="true">•</span>
+      <span class="plate-number">{{ tournee().livreur.matricule }}</span>
+    </div>
+    <span class="zone-name">{{ tournee().zone }}</span>
+  </div>
+
+  <div class="progress-block">
+    <div class="progress-header">
+      <span class="progress-text">
+        {{ tournee().colisLivres }}/{{ tournee().colisTotal }} colis livrés
+      </span>
+      <span class="progress-pct">{{ progressPercent() }}%</span>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <footer class="card-footer">
+    <span class="footer-item location" [title]="tournee().dernierePosition">
+      <mat-icon aria-hidden="true">location_on</mat-icon>
+      <span class="truncate">{{ tournee().dernierePosition }}</span>
+    </span>
+    <span class="footer-item time">
+      <mat-icon aria-hidden="true">schedule</mat-icon>
+      <span>{{ tournee().derniereMiseAJour }}</span>
+    </span>
+  </footer>
+</article>

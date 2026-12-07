@@ -3,6 +3,7 @@ package com.tawssila.backend.service;
 import com.tawssila.backend.dto.TourneeRequest;
 import com.tawssila.backend.dto.TourneeResponse;
 import com.tawssila.backend.entity.Commande;
+import com.tawssila.backend.entity.HistoriqueStatut;
 import com.tawssila.backend.entity.Livreur;
 import com.tawssila.backend.entity.Tournee;
 import com.tawssila.backend.enums.StatutCommande;
@@ -10,12 +11,14 @@ import com.tawssila.backend.enums.StatutTournee;
 import com.tawssila.backend.exception.InvalidCommandeStateException;
 import com.tawssila.backend.exception.ResourceNotFoundException;
 import com.tawssila.backend.repository.CommandeRepository;
+import com.tawssila.backend.repository.HistoriqueStatutRepository;
 import com.tawssila.backend.repository.LivreurRepository;
 import com.tawssila.backend.repository.TourneeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -28,6 +31,8 @@ public class TourneeService {
     private final TourneeRepository tourneeRepository;
     private final LivreurRepository livreurRepository;
     private final CommandeRepository commandeRepository;
+    private final HistoriqueStatutRepository historiqueStatutRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public TourneeResponse creer(TourneeRequest request) {
@@ -45,11 +50,26 @@ public class TourneeService {
         for (Long commandeId : request.commandeIds()) {
             Commande commande = commandeRepository.findById(commandeId)
                     .orElseThrow(() -> new ResourceNotFoundException("Commande introuvable: " + commandeId));
-            if (commande.getStatut() != StatutCommande.ASSIGNEE) {
+
+            if (commande.getStatut() == StatutCommande.CREEE) {
+                livreur.setDisponible(false);
+                commande.setLivreur(livreur);
+                commande.setStatut(StatutCommande.ASSIGNEE);
+                commande.setAssigneeLe(Instant.now());
+                commandeRepository.save(commande);
+
+                HistoriqueStatut h = new HistoriqueStatut();
+                h.setCommande(commande);
+                h.setStatut(StatutCommande.ASSIGNEE);
+                h.setCommentaire("Assignée au livreur " + livreur.getNom() + " (tournée du " + date + ")");
+                historiqueStatutRepository.save(h);
+
+                notificationService.notifier(commande.getClient(), "COMMANDE_ASSIGNEE",
+                        "Votre commande #" + commande.getId() + " a été assignée à " + livreur.getNom());
+            } else if (commande.getStatut() != StatutCommande.ASSIGNEE) {
                 throw new InvalidCommandeStateException(
-                        "La commande " + commandeId + " doit être ASSIGNEE (actuel: " + commande.getStatut() + ")");
-            }
-            if (commande.getLivreur() == null || !commande.getLivreur().getId().equals(livreur.getId())) {
+                        "La commande " + commandeId + " doit être CREEE ou ASSIGNEE (actuel: " + commande.getStatut() + ")");
+            } else if (commande.getLivreur() == null || !commande.getLivreur().getId().equals(livreur.getId())) {
                 throw new InvalidCommandeStateException("La commande " + commandeId + " n'est pas assignée à ce livreur");
             }
             commandes.add(commande);
@@ -59,7 +79,14 @@ public class TourneeService {
         tournee.setLivreur(livreur);
         tournee.setDate(date);
         tournee.setCommandes(commandes);
-        return toResponse(tourneeRepository.save(tournee));
+        Tournee saved = tourneeRepository.save(tournee);
+
+        notificationService.notifier(
+                livreur,
+                "NOUVELLE_TOURNEE",
+                "Une tournée (" + commandes.size() + " colis) a été planifiée pour vous le " + date
+        );
+        return toResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -88,7 +115,12 @@ public class TourneeService {
             throw new InvalidCommandeStateException("La tournée n'est pas planifiée (actuel: " + tournee.getStatut() + ")");
         }
         tournee.setStatut(StatutTournee.EN_COURS);
-        return toResponse(tourneeRepository.save(tournee));
+        Tournee saved = tourneeRepository.save(tournee);
+        notificationService.notifierAdminsEtDispatchers(
+                "TOURNEE_DEMARREE",
+                livreur.getNom() + " a démarré sa tournée #" + saved.getId()
+        );
+        return toResponse(saved);
     }
 
     @Transactional
@@ -101,7 +133,12 @@ public class TourneeService {
             throw new InvalidCommandeStateException("La tournée doit être EN_COURS pour être terminée (actuel: " + tournee.getStatut() + ")");
         }
         tournee.setStatut(StatutTournee.TERMINEE);
-        return toResponse(tourneeRepository.save(tournee));
+        Tournee saved = tourneeRepository.save(tournee);
+        notificationService.notifierAdminsEtDispatchers(
+                "TOURNEE_TERMINEE",
+                livreur.getNom() + " a terminé sa tournée #" + saved.getId()
+        );
+        return toResponse(saved);
     }
 
     private TourneeResponse toResponse(Tournee t) {

@@ -24,6 +24,7 @@ public class AvisService {
     private final AvisRepository avisRepository;
     private final CommandeRepository commandeRepository;
     private final ClientRepository clientRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public AvisResponse creer(String clientEmail, Long commandeId, AvisRequest request) {
@@ -47,7 +48,12 @@ public class AvisService {
         avis.setClient(client);
         avis.setNote(request.note());
         avis.setCommentaire(request.commentaire());
-        return toResponse(avisRepository.save(avis));
+        AvisResponse response = toResponse(avisRepository.save(avis));
+        notificationService.notifierAdminsEtDispatchers(
+                "NOUVEL_AVIS",
+                client.getNom() + " a laissé un avis (" + request.note() + "/5) sur la commande #" + commande.getId()
+        );
+        return response;
     }
 
     @Transactional(readOnly = true)

@@ -1,7 +1,229 @@
-<section class="client-page">
-  <header class="page-heading"><div><p class="eyebrow">ESPACE CLIENT</p><h1>Bonjour, votre espace livraison</h1><p class="subtitle">Créez une commande et suivez vos colis en toute simplicité.</p></div><button class="primary-action" (click)="create()" [disabled]="loading() || !zoneId() || !departure() || !arrival()"><mat-icon>add</mat-icon> Nouvelle commande</button></header>
-  @if (message()) { <div class="notice" role="status"><mat-icon>info</mat-icon>{{ message() }}</div> }
-  <div class="summary-grid"><article><span class="summary-icon blue"><mat-icon>inventory_2</mat-icon></span><div><small>TOTAL COMMANDES</small><strong>{{ orders().length }}</strong></div></article><article><span class="summary-icon purple"><mat-icon>local_shipping</mat-icon></span><div><small>EN COURS</small><strong>{{ activeCount() }}</strong></div></article><article><span class="summary-icon green"><mat-icon>check_circle</mat-icon></span><div><small>LIVRÉES</small><strong>{{ deliveredCount() }}</strong></div></article><article><span class="summary-icon orange"><mat-icon>payments</mat-icon></span><div><small>MES DÉPENSES</small><strong>{{ totalSpent() }} DH</strong></div></article></div>
-  <div class="client-grid"><article class="panel create-panel"><div class="panel-heading"><div><h2>Créer une commande</h2><p>Organisez une nouvelle livraison</p></div><span class="step">01</span></div><div class="form-grid"><label>Zone de livraison<select [ngModel]="zoneId()" (ngModelChange)="zoneId.set(+$event)">@for (zone of zones(); track zone.id) { <option [value]="zone.id">{{ zone.nom }} · {{ zone.tarifBase }} DH</option> }</select></label><label>Adresse de départ<input [ngModel]="departure()" (ngModelChange)="departure.set($event)" placeholder="Ex. 12 Rue Hassan II"></label><label>Adresse d'arrivée<input [ngModel]="arrival()" (ngModelChange)="arrival.set($event)" placeholder="Ex. Gare Casa-Port"></label><label>Description du colis<input [ngModel]="description()" (ngModelChange)="description.set($event)" placeholder="Documents, vêtements..." /></label></div><button class="submit-action" (click)="create()" [disabled]="loading() || !zoneId() || !departure() || !arrival()">{{ loading() ? 'Création...' : 'Confirmer la commande' }}<mat-icon>arrow_forward</mat-icon></button></article><article class="panel help-panel"><span class="help-icon"><mat-icon>support_agent</mat-icon></span><h2>Besoin d'aide ?</h2><p>Notre équipe est disponible pour vous accompagner dans vos livraisons.</p><button class="outline-action">Contacter Tawssila</button><div class="help-line"><mat-icon>verified</mat-icon> Service client disponible 7j/7</div></article></div>
-  <article class="panel history-panel"><div class="panel-heading"><div><h2>Mes dernières commandes</h2><p>Consultez le statut de tous vos envois</p></div><button class="text-button" (click)="load()">Actualiser <mat-icon>refresh</mat-icon></button></div>@if (!orders().length) { <div class="empty">Vous n'avez pas encore créé de commande.</div> } @else { <div class="order-list">@for (order of orders(); track order.id) { <div class="order-row"><span class="order-icon" [attr.data-status]="order.statut"><mat-icon>inventory_2</mat-icon></span><div class="order-main"><strong>Commande #{{ order.id }}</strong><small>{{ order.adresseDepart }} <mat-icon>arrow_forward</mat-icon> {{ order.adresseArrivee }}</small></div><div class="order-zone"><small>ZONE</small><span>{{ order.zoneNom }}</span></div><div class="order-price"><small>MONTANT</small><span>{{ order.tarif }} DH</span></div><span class="status" [attr.data-status]="order.statut">{{ label(order.statut) }}</span>@if (order.statut === 'CREEE') { <button class="icon-action" (click)="cancel(order.id)" aria-label="Annuler"><mat-icon>close</mat-icon></button> }</div> }</div> }</article>
-</section>
+<div class="page-stack">
+  @if (message()) {
+    <div class="alert success" role="status">{{ message() }}</div>
+  }
+  @if (error()) {
+    <div class="alert error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2>Nouvelle commande</h2>
+        <p class="subtitle">Créez un envoi de colis et obtenez immédiatement un numéro de suivi.</p>
+      </div>
+      <a class="btn-secondary link-btn" routerLink="/client/adresses">
+        <mat-icon>location_on</mat-icon>
+        <span>Gérer mes adresses</span>
+      </a>
+    </header>
+
+    <form class="form-grid" (ngSubmit)="create()">
+      <label>
+        <span>Zone tarifaire</span>
+        <select [ngModel]="zoneId()" (ngModelChange)="zoneId.set(+$event)" name="zoneId">
+          @for (zone of zones(); track zone.id) {
+            <option [value]="zone.id">{{ zone.nom }} · {{ zone.tarifBase }} DH</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        <span>Mode de paiement</span>
+        <select [ngModel]="modePaiement()" (ngModelChange)="modePaiement.set($event)" name="modePaiement">
+          <option value="COD">Paiement à la livraison (COD)</option>
+          <option value="CARTE">Carte bancaire</option>
+          <option value="VIREMENT">Virement</option>
+        </select>
+      </label>
+
+      <label>
+        <span>Distance estimée (km, optionnel)</span>
+        <input
+          type="number"
+          min="0"
+          step="0.5"
+          [ngModel]="distanceKm()"
+          (ngModelChange)="distanceKm.set($event ? +$event : null)"
+          name="distanceKm"
+          placeholder="Ex: 6.5"
+        />
+      </label>
+
+      <label>
+        <span>Description du colis</span>
+        <input
+          type="text"
+          [ngModel]="description()"
+          (ngModelChange)="description.set($event)"
+          name="description"
+          placeholder="Contenu du colis"
+        />
+      </label>
+
+      <div class="addr-input-group">
+        <label>
+          <span>Adresse de départ</span>
+          <input
+            type="text"
+            [ngModel]="departure()"
+            (ngModelChange)="departure.set($event)"
+            name="departure"
+            placeholder="Adresse complète de collecte"
+            required
+          />
+        </label>
+        @if (savedAdresses().length > 0) {
+          <select (change)="applySavedAddress('depart', +$any($event.target).value)">
+            <option value="">Remplir depuis mes adresses…</option>
+            @for (a of savedAdresses(); track a.id) {
+              <option [value]="a.id">{{ a.libelle || a.rue }} ({{ a.ville }})</option>
+            }
+          </select>
+        }
+      </div>
+
+      <div class="addr-input-group">
+        <label>
+          <span>Adresse d'arrivée</span>
+          <input
+            type="text"
+            [ngModel]="arrival()"
+            (ngModelChange)="arrival.set($event)"
+            name="arrival"
+            placeholder="Adresse complète de livraison"
+            required
+          />
+        </label>
+        @if (savedAdresses().length > 0) {
+          <select (change)="applySavedAddress('arrivee', +$any($event.target).value)">
+            <option value="">Remplir depuis mes adresses…</option>
+            @for (a of savedAdresses(); track a.id) {
+              <option [value]="a.id">{{ a.libelle || a.rue }} ({{ a.ville }})</option>
+            }
+          </select>
+        }
+      </div>
+
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="loading() || !zoneId() || !departure() || !arrival()"
+        >
+          <mat-icon>add_shopping_cart</mat-icon>
+          <span>{{ loading() ? 'Envoi…' : 'Créer la commande' }}</span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2>Mes commandes ({{ orders().length }})</h2>
+        <p class="subtitle">Suivez l'avancement de vos colis en temps réel.</p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="load()">
+        <mat-icon>refresh</mat-icon>
+        <span>Actualiser</span>
+      </button>
+    </header>
+
+    @if (orders().length === 0) {
+      <p class="muted">Aucune commande pour le moment.</p>
+    } @else {
+      <div class="cards-grid">
+        @for (order of orders(); track order.id) {
+          <article class="order-card">
+            <div class="order-head">
+              <div>
+                <strong>Commande #{{ order.id }}</strong>
+                @if (order.trackingNumber) {
+                  <a class="tracking-link" [routerLink]="['/tracking', order.trackingNumber]">
+                    {{ order.trackingNumber }}
+                  </a>
+                }
+              </div>
+              <span class="status-badge" [attr.data-status]="order.statut">
+                {{ label(order.statut) }}
+              </span>
+            </div>
+
+            <div class="order-body">
+              <p><b>Départ :</b> {{ order.adresseDepart }}</p>
+              <p><b>Arrivée :</b> {{ order.adresseArrivee }}</p>
+              <p><b>Zone :</b> {{ order.zoneNom }} · <strong>{{ order.tarif }} DH</strong> ({{ order.modePaiement || 'COD' }})</p>
+              @if (order.livreurNom) {
+                <p><b>Livreur :</b> {{ order.livreurNom }}</p>
+              }
+              @if (order.description) {
+                <p class="muted">{{ order.description }}</p>
+              }
+              <small class="muted">Créée le {{ order.creeLe | date: 'medium' }}</small>
+            </div>
+
+            <div class="order-actions">
+              <button type="button" class="btn-secondary small" (click)="toggleHistory(order.id)">
+                <mat-icon>history</mat-icon>
+                <span>Historique</span>
+              </button>
+              @if (order.statut === 'CREEE') {
+                <button type="button" class="btn-danger small" (click)="cancel(order.id)">
+                  <mat-icon>cancel</mat-icon>
+                  <span>Annuler</span>
+                </button>
+              }
+              @if (order.statut === 'LIVREE') {
+                <button type="button" class="btn-primary small" (click)="openAvis(order.id)">
+                  <mat-icon>star</mat-icon>
+                  <span>Donner un avis</span>
+                </button>
+              }
+            </div>
+
+            @if (activeHistoryId() === order.id) {
+              <div class="subpanel">
+                @for (h of history(); track h.date + h.statut) {
+                  <div class="history-line">
+                    <strong>{{ label(h.statut) }}</strong>
+                    <span>{{ h.date | date: 'short' }}</span>
+                    <span class="muted">{{ h.commentaire || '' }}</span>
+                  </div>
+                } @empty {
+                  <span class="muted">Aucun historique disponible.</span>
+                }
+              </div>
+            }
+
+            @if (activeAvisOrderId() === order.id) {
+              <form class="subpanel avis-form" (ngSubmit)="submitAvis(order.id)">
+                <label>
+                  <span>Note</span>
+                  <select [ngModel]="avisNote()" (ngModelChange)="avisNote.set(+$event)" name="note">
+                    <option [value]="5">5 ★ - Excellent</option>
+                    <option [value]="4">4 ★ - Très bien</option>
+                    <option [value]="3">3 ★ - Correct</option>
+                    <option [value]="2">2 ★ - Moyen</option>
+                    <option [value]="1">1 ★ - Insatisfait</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Commentaire</span>
+                  <input
+                    type="text"
+                    [ngModel]="avisCommentaire()"
+                    (ngModelChange)="avisCommentaire.set($event)"
+                    name="commentaire"
+                    placeholder="Votre retour sur la livraison..."
+                  />
+                </label>
+                <button type="submit" class="btn-primary small">Envoyer l'avis</button>
+              </form>
+            }
+          </article>
+        }
+      </div>
+    }
+  </section>
+</div>

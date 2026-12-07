@@ -1,0 +1,49 @@
+<section class="tracking-panel" [class.is-expanded]="expanded()" aria-label="Suivi en direct">
+  <header class="panel-header">
+    <div class="panel-title-group">
+      <h2>Suivi en direct</h2>
+      <span class="live-pill">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>{{ tournees().length }} actives</span>
+      </span>
+    </div>
+
+    <button
+      type="button"
+      class="expand-btn"
+      [attr.aria-label]="expanded() ? 'Réduire la carte' : 'Agrandir la carte'"
+      [title]="expanded() ? 'Réduire' : 'Agrandir'"
+      (click)="toggleExpand()"
+    >
+      <mat-icon>{{ expanded() ? 'close_fullscreen' : 'open_in_full' }}</mat-icon>
+    </button>
+  </header>
+
+  <div class="map-body">
+    @if (tournees().length === 0) {
+      <div class="map-empty">
+        <div class="empty-pin" aria-hidden="true">
+          <mat-icon>location_on</mat-icon>
+        </div>
+        <p>Carte interactive – Suivi des livreurs</p>
+      </div>
+    } @else {
+      <div #mapContainer class="leaflet-map"></div>
+    }
+  </div>
+
+  <footer class="map-legend">
+    <span class="legend-item">
+      <span class="legend-dot blue" aria-hidden="true"></span>
+      <span>En cours</span>
+    </span>
+    <span class="legend-item">
+      <span class="legend-dot green" aria-hidden="true"></span>
+      <span>Active</span>
+    </span>
+    <span class="legend-item">
+      <span class="legend-dot gray" aria-hidden="true"></span>
+      <span>En attente</span>
+    </span>
+  </footer>
+</section>

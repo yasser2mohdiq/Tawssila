@@ -39,7 +39,8 @@ public class LivreurService {
                 livreur.getZone() != null ? livreur.getZone().getId() : null,
                 livreur.getZone() != null ? livreur.getZone().getNom() : null,
                 livreur.getVehicule() != null ? livreur.getVehicule().getId() : null,
-                livreur.getVehicule() != null ? livreur.getVehicule().getMatricule() : null
+                livreur.getVehicule() != null ? livreur.getVehicule().getMatricule() : null,
+                livreur.getVehicule() != null ? livreur.getVehicule().getType().name() : null
         );
     }
 }

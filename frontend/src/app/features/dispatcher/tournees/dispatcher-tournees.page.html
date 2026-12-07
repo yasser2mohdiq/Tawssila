@@ -1,0 +1,126 @@
+<div class="page-stack">
+  @if (message()) {
+    <div class="alert success" role="status">{{ message() }}</div>
+  }
+  @if (error()) {
+    <div class="alert error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2>Planification des tournées</h2>
+        <p class="subtitle">Regroupez les commandes par livreur et suivez l'avancement des tournées.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-secondary" (click)="load()">
+          <mat-icon>refresh</mat-icon>
+          <span>Actualiser</span>
+        </button>
+        <button type="button" class="btn-primary" (click)="showCreate.set(!showCreate())">
+          <mat-icon>{{ showCreate() ? 'close' : 'add_road' }}</mat-icon>
+          <span>{{ showCreate() ? 'Fermer' : 'Nouvelle tournée' }}</span>
+        </button>
+      </div>
+    </header>
+
+    @if (showCreate()) {
+      <form class="create-box" (ngSubmit)="createTour()">
+        <div class="form-grid">
+          <label>
+            <span>Livreur actif</span>
+            <select
+              [ngModel]="selectedLivreurId()"
+              (ngModelChange)="selectedLivreurId.set(+$event)"
+              name="livreurId"
+              required
+            >
+              @for (liv of activeLivreurs(); track liv.id) {
+                <option [value]="liv.id">{{ liv.nom }} ({{ liv.zoneNom || 'Toutes zones' }})</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span>Date de tournée</span>
+            <input
+              type="date"
+              [ngModel]="selectedDate()"
+              (ngModelChange)="selectedDate.set($event)"
+              name="date"
+              required
+            />
+          </label>
+        </div>
+
+        <div class="orders-picker">
+          <div class="picker-title">
+            Commandes à inclure ({{ selectedCommandeIds().length }} sélectionnée(s)) :
+          </div>
+          @if (eligibleOrders().length === 0) {
+            <p class="muted">Aucune commande éligible (statut Créée ou Assignée).</p>
+          } @else {
+            <div class="checkbox-grid">
+              @for (o of eligibleOrders(); track o.id) {
+                <label class="order-check" [class.checked]="selectedCommandeIds().includes(o.id)">
+                  <input
+                    type="checkbox"
+                    [checked]="selectedCommandeIds().includes(o.id)"
+                    (change)="toggleCommande(o.id)"
+                  />
+                  <div>
+                    <strong>#{{ o.id }} · {{ o.trackingNumber || 'Sans tracking' }}</strong>
+                    <div class="muted">{{ o.adresseArrivee }} ({{ o.zoneNom }})</div>
+                  </div>
+                </label>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" [disabled]="saving()">
+            {{ saving() ? 'Création…' : 'Planifier la tournée' }}
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (loading()) {
+      <p class="muted">Chargement des tournées…</p>
+    } @else if (tournees().length === 0) {
+      <p class="muted">Aucune tournée enregistrée pour le moment.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tournée</th>
+              <th>Livreur</th>
+              <th>Date</th>
+              <th>Colis inclus</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of tournees(); track t.id) {
+              <tr>
+                <td><strong>TRN-{{ t.id }}</strong></td>
+                <td>{{ t.livreurNom }}</td>
+                <td>{{ t.date | date: 'mediumDate' }}</td>
+                <td>
+                  <span class="colis-count">{{ t.commandeIds.length }} colis</span>
+                  <small class="muted"> (#{{ t.commandeIds.join(', #') }})</small>
+                </td>
+                <td>
+                  <span class="status-pill" [attr.data-status]="t.statut">
+                    {{ statusLabel(t.statut) }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

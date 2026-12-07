@@ -1,0 +1,84 @@
+<div class="dashboard-layout">
+  <div class="dashboard-main">
+    @if (stats(); as kpi) {
+      <section class="kpi-grid" aria-label="Indicateurs clés">
+        <app-kpi-card
+          label="Total colis"
+          [value]="formattedTotalColis()"
+          [caption]="'+' + kpi.colisCeMois + ' ce mois'"
+          icon="inventory_2"
+          tone="blue"
+        />
+        <app-kpi-card
+          label="Livreurs"
+          [value]="kpi.totalLivreurs"
+          [caption]="kpi.livreursDisponibles + ' disponibles'"
+          icon="two_wheeler"
+          tone="green"
+        />
+        <app-kpi-card
+          label="Tournées actives"
+          [value]="kpi.tourneesActives"
+          [caption]="kpi.tourneesEnAttente + ' en attente'"
+          icon="route"
+          tone="orange"
+        />
+        <app-kpi-card
+          label="Taux de livraison"
+          [value]="formattedTauxLivraison()"
+          [caption]="kpi.periodeTaux"
+          icon="verified"
+          tone="purple"
+        />
+      </section>
+    }
+
+    <section class="tournees-section" aria-label="Tournées en cours">
+      <header class="section-header">
+        <div class="section-title-group">
+          <h2>Tournées en cours</h2>
+          <span class="count-pill">{{ filteredTournees().length }}</span>
+        </div>
+
+        <div class="last-update">
+          <span>Dernière mise à jour : {{ lastUpdatedAt() | date: 'HH:mm:ss' }}</span>
+          <span class="update-dot" aria-hidden="true"></span>
+          <button type="button" class="refresh-btn" (click)="refreshNow()" title="Actualiser">
+            <mat-icon>refresh</mat-icon>
+          </button>
+        </div>
+      </header>
+
+      @if (filteredTournees().length > 0) {
+        <div class="tournees-grid">
+          @for (tournee of filteredTournees(); track tournee.id) {
+            <app-tournee-card
+              [tournee]="tournee"
+              [selected]="selectedTourneeId() === tournee.id"
+              (selectTournee)="onSelectTournee($event)"
+            />
+          }
+        </div>
+      } @else if (searchQuery()) {
+        <div class="empty-search">
+          <p>Aucune tournée ne correspond à « {{ searchQuery() }} ».</p>
+          <button type="button" class="reset-btn" (click)="resetSearch()">
+            Réinitialiser la recherche
+          </button>
+        </div>
+      } @else {
+        <div class="empty-search">
+          <p>Aucune tournée ou livraison active en cours pour le moment.</p>
+        </div>
+      }
+    </section>
+  </div>
+
+  <aside class="dashboard-tracking">
+    <app-live-tracking-panel
+      [tournees]="filteredTournees()"
+      [selectedTourneeId]="selectedTourneeId()"
+      (tourneeSelected)="onSelectTourneeById($event)"
+    />
+  </aside>
+</div>

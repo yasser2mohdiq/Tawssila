@@ -13,9 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.UUID;
 
@@ -25,6 +27,7 @@ public class DocumentLivreurService {
 
     private final DocumentLivreurRepository documentRepository;
     private final LivreurRepository livreurRepository;
+    private final NotificationService notificationService;
 
     @Value("${app.uploads.dir:uploads}")
     private String uploadsDir;
@@ -39,17 +42,24 @@ public class DocumentLivreurService {
 
         String original = Paths.get(file.getOriginalFilename() != null ? file.getOriginalFilename() : "document").getFileName().toString();
         String storedName = livreur.getId() + "_" + UUID.randomUUID() + "_" + original;
-        Path dir = Paths.get(uploadsDir, "livreurs", String.valueOf(livreur.getId()));
+        Path dir = Paths.get(uploadsDir, "livreurs", String.valueOf(livreur.getId())).toAbsolutePath().normalize();
         Files.createDirectories(dir);
         Path target = dir.resolve(storedName);
-        file.transferTo(target.toFile());
+        try (InputStream in = file.getInputStream()) {
+            Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+        }
 
         DocumentLivreur doc = new DocumentLivreur();
         doc.setLivreur(livreur);
         doc.setType(type != null && !type.isBlank() ? type : "AUTRE");
         doc.setNomFichier(original);
         doc.setCheminFichier(target.toString());
-        return toResponse(documentRepository.save(doc));
+        DocumentResponse response = toResponse(documentRepository.save(doc));
+        notificationService.notifierAdminsEtDispatchers(
+                "DOCUMENT_LIVREUR",
+                livreur.getNom() + " a déposé un document (" + doc.getType() + " : " + original + ")"
+        );
+        return response;
     }
 
     @Transactional(readOnly = true)

@@ -53,12 +53,18 @@ public class CommandeService {
         commande.setAdresseDepart(request.adresseDepart().trim());
         commande.setAdresseArrivee(request.adresseArrivee().trim());
         commande.setDescription(blankToNull(request.description()));
-        commande.setTarif(zone.getTarifBase());
+        commande.setDistanceKm(request.distanceKm());
+        commande.setTarif(calculerTarif(zone, request.distanceKm()));
         commande.setStatut(StatutCommande.CREEE);
 
         Commande saved = commandeRepository.save(commande);
         recordHistorique(saved, StatutCommande.CREEE, "Commande créée");
         creerPaiement(saved, request.modePaiement());
+        notificationService.notifierAdminsEtDispatchers(
+                "NOUVELLE_COMMANDE",
+                "Nouvelle commande #" + saved.getId() + " (" + saved.getTrackingNumber() + ") créée par "
+                        + client.getNom() + " · Zone " + zone.getNom()
+        );
         return toResponse(saved);
     }
 
@@ -99,6 +105,10 @@ public class CommandeService {
             notificationService.notifier(commande.getLivreur(), "COMMANDE_ANNULEE",
                     "La commande #" + commande.getId() + " a été annulée par le client");
         }
+        notificationService.notifierAdminsEtDispatchers(
+                "COMMANDE_ANNULEE",
+                "Commande #" + commande.getId() + " annulée par le client " + commande.getClient().getNom()
+        );
         return toResponse(commande);
     }
 
@@ -147,6 +157,43 @@ public class CommandeService {
     }
 
     @Transactional(readOnly = true)
+    public List<CommandeResponse> commandesDisponibles() {
+        return commandeRepository.findByStatutOrderByCreeLeAsc(StatutCommande.CREEE).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public CommandeResponse accepter(String livreurEmail, Long commandeId) {
+        Commande commande = findCommande(commandeId);
+        if (commande.getStatut() != StatutCommande.CREEE) {
+            throw new InvalidCommandeStateException(
+                    "Cette commande n'est plus disponible (statut: " + commande.getStatut() + ")");
+        }
+
+        Livreur livreur = findLivreurByEmail(livreurEmail);
+        if (!livreur.isActif()) {
+            throw new InvalidCommandeStateException("Votre compte livreur est inactif");
+        }
+        if (!livreur.isDisponible()) {
+            throw new InvalidCommandeStateException("Vous n'êtes pas disponible pour une nouvelle course");
+        }
+
+        livreur.setDisponible(false);
+        commande.setLivreur(livreur);
+        commande.setStatut(StatutCommande.ASSIGNEE);
+        commande.setAssigneeLe(Instant.now());
+        recordHistorique(commande, StatutCommande.ASSIGNEE, "Acceptée par le livreur " + livreur.getNom());
+        notificationService.notifier(commande.getClient(), "COMMANDE_ASSIGNEE",
+                "Votre commande #" + commande.getId() + " a été acceptée par " + livreur.getNom());
+        notificationService.notifierAdminsEtDispatchers(
+                "COMMANDE_ASSIGNEE",
+                "Commande #" + commande.getId() + " acceptée par le livreur " + livreur.getNom()
+        );
+        return toResponse(commande);
+    }
+
+    @Transactional(readOnly = true)
     public List<CommandeResponse> mesCommandesLivreur(String livreurEmail) {
         Livreur livreur = findLivreurByEmail(livreurEmail);
         return commandeRepository.findByLivreurIdOrderByCreeLeDesc(livreur.getId()).stream()
@@ -166,6 +213,10 @@ public class CommandeService {
         recordHistorique(commande, StatutCommande.EN_COURS, "Livraison démarrée");
         notificationService.notifier(commande.getClient(), "COMMANDE_EN_COURS",
                 "La livraison de votre commande #" + commande.getId() + " a démarré");
+        notificationService.notifierAdminsEtDispatchers(
+                "LIVRAISON_DEMARREE",
+                commande.getLivreur().getNom() + " a démarré la livraison de la commande #" + commande.getId()
+        );
         return toResponse(commande);
     }
 
@@ -184,6 +235,10 @@ public class CommandeService {
         statsLivreurService.incrementerLivraison(commande.getLivreur());
         notificationService.notifier(commande.getClient(), "COMMANDE_LIVREE",
                 "Votre commande #" + commande.getId() + " a été livrée");
+        notificationService.notifierAdminsEtDispatchers(
+                "COMMANDE_LIVREE",
+                "Commande #" + commande.getId() + " livrée par " + commande.getLivreur().getNom()
+        );
         return toResponse(commande);
     }
 
@@ -223,6 +278,16 @@ public class CommandeService {
                 commande.getAnnuleeLe(),
                 historique
         );
+    }
+
+    private void notifierLivreursDisponibles(Commande commande) {
+        livreurRepository.findByDisponibleTrueAndActifTrue().stream()
+                .filter(l -> l.getZone() == null || commande.getZone() == null
+                        || l.getZone().getId().equals(commande.getZone().getId()))
+                .forEach(l -> notificationService.notifier(l, "COMMANDE_DISPONIBLE",
+                        "Nouvelle course disponible: commande #" + commande.getId()
+                                + " (" + commande.getTrackingNumber() + ") · Zone "
+                                + commande.getZone().getNom() + " · " + commande.getTarif() + " DA"));
     }
 
     private void recordHistorique(Commande commande, StatutCommande statut, String commentaire) {

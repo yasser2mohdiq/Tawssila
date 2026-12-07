@@ -1,0 +1,14 @@
+<div class="app-shell">
+  @if (drawerOpen()) {
+    <div class="sidebar-backdrop" (click)="closeDrawer()" aria-hidden="true"></div>
+  }
+
+  <app-sidebar [mobileOpen]="drawerOpen()" (closeDrawer)="closeDrawer()" />
+
+  <div class="workspace">
+    <app-topbar [pageTitle]="pageTitle()" (menuToggle)="toggleDrawer()" />
+    <main class="main-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
