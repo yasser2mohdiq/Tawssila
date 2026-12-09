@@ -1,0 +1,90 @@
+<main class="page">
+  <a class="back" href="/livreur/tournee"><mat-icon>arrow_back</mat-icon> Ma tournée</a>
+  <header>
+    <p class="eyebrow">PREUVE DE LIVRAISON</p>
+    <h1>Confirmer un colis</h1>
+    <p class="muted">Identifiez le colis, recueillez la signature et prenez une photo.</p>
+  </header>
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  @if (message()) {
+    <p class="notice success" role="status">{{ message() }}</p>
+  }
+  <section class="card">
+    <h2>1. Identifier le colis</h2>
+    <label class="field"
+      ><span>Numéro de suivi ou numéro de commande</span>
+      <div class="lookup">
+        <input
+          [ngModel]="trackingInput()"
+          (ngModelChange)="trackingInput.set($event)"
+          name="tracking"
+          placeholder="Ex. TW-00482"
+          (keyup.enter)="findOrder()"
+        /><button class="primary" type="button" (click)="findOrder()">Rechercher</button>
+      </div></label
+    >
+    <button
+      class="secondary scan"
+      type="button"
+      (click)="startScanner()"
+      [disabled]="loading() || isScanning()"
+      aria-describedby="scan-help"
+    >
+      <mat-icon>qr_code_scanner</mat-icon> Scanner un QR code
+    </button>
+    <div class="scanner-preview" [hidden]="!isScanning()">
+      <video #scannerVideo autoplay muted playsinline aria-label="Caméra pour scanner le QR code"></video>
+      <p class="muted small">Cadrez le QR code dans la zone de caméra.</p>
+      <button class="secondary scan-cancel" type="button" (click)="stopScanner()">
+        Arrêter le scanner
+      </button>
+    </div>
+    <p id="scan-help" class="muted small">
+      Autorisez l’accès à la caméra si votre navigateur le demande. Vous pouvez aussi saisir le
+      numéro manuellement.
+    </p>
+    @if (loading()) {
+      <p class="muted">Chargement…</p>
+    }
+    @if (selected(); as order) {
+      <div class="selected">
+        <strong>Commande #{{ order.id }}</strong
+        ><span>{{ order.clientNom }} · {{ order.adresseArrivee }}</span
+        ><span class="status">{{ order.statut }}</span>
+      </div>
+    }
+  </section>
+  <section class="card">
+    <h2>2. Signature du destinataire</h2>
+    <p class="muted">Demandez au destinataire de signer dans la zone ci-dessous.</p>
+    <canvas
+      #signature
+      width="700"
+      height="210"
+      aria-label="Zone de signature"
+      (pointerdown)="startDrawing($event)"
+      (pointermove)="draw($event)"
+      (pointerup)="stopDrawing()"
+      (pointercancel)="stopDrawing()"
+    ></canvas>
+    <button class="secondary clear" type="button" (click)="clearSignature(signature)">
+      Effacer la signature
+    </button>
+  </section>
+  <section class="card">
+    <h2>3. Photo de remise</h2>
+    <label class="upload"
+      ><mat-icon>add_a_photo</mat-icon><span>Prendre ou choisir une photo</span
+      ><input type="file" accept="image/*" capture="environment" (change)="onPhotoSelected($event)"
+    /></label>
+    @if (photoPreview()) {
+      <img class="preview" [src]="photoPreview()" alt="Aperçu de la photo de livraison" />
+    }
+    <p class="muted small">Image PNG ou JPEG, 5 Mo maximum. Elle sera enregistrée avec la preuve de livraison.</p>
+  </section>
+  <button class="primary submit" type="button" (click)="confirm(signature)" [disabled]="busy()">
+    {{ busy() ? 'Confirmation…' : 'Confirmer la livraison' }}
+  </button>
+</main>

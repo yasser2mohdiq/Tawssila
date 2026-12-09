@@ -11,8 +11,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { timer } from 'rxjs';
+import { ApiUserRow } from '../../../core/models/backend';
 import { UserRole } from '../../../core/models/user';
-import { ApiUserRow, WorkspaceApi } from '../../../core/services/workspace-api';
+import { WorkspaceApi } from '../../../core/services/workspace-api';
 import { KpiCardComponent } from '../../../shared/components/kpi-card/kpi-card';
 
 type RoleFilter = 'ALL' | 'PENDING' | UserRole;

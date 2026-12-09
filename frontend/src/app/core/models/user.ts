@@ -24,4 +24,5 @@ export interface BackendUser {
   telephone: string | null;
   role: UserRole;
   actif: boolean;
+  emailVerifie: boolean;
 }

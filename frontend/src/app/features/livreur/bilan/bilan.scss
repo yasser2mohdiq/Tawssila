@@ -1,0 +1,199 @@
+:host {
+  display: block;
+  color: var(--text, #172033);
+}
+.page {
+  max-width: 780px;
+  margin: auto;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  font-weight: 750;
+  color: var(--primary, #2357a6);
+  margin: 0;
+}
+.page h1 {
+  font-size: 28px;
+  margin: 4px 0;
+}
+.muted,
+.footnote {
+  color: var(--muted, #667085);
+  font-size: 14px;
+}
+.card {
+  background: var(--card, #fff);
+  border: 1px solid var(--border, #e5e9f0);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: var(--shadow-card, 0 4px 16px #1720330b);
+}
+.tour-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #eff4fc;
+  color: #2459a7;
+}
+.tour-head h2 {
+  margin: 4px 0;
+  font-size: 18px;
+}
+.tour-status {
+  margin-left: auto;
+  background: #f0f3f7;
+  border-radius: 99px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 20px 0;
+}
+.metrics div {
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+  background: #f6f8fb;
+  border-radius: 12px;
+}
+.metrics strong {
+  font-size: 25px;
+}
+.metrics span {
+  font-size: 12px;
+  color: #667085;
+}
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.progress {
+  height: 9px;
+  border-radius: 99px;
+  background: #e8edf4;
+  overflow: hidden;
+}
+.progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #218452;
+}
+.account h2 {
+  font-size: 17px;
+  margin: 0 0 12px;
+}
+.account-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.account-stats p {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 12px;
+  background: #f6f8fb;
+  border-radius: 10px;
+}
+.account-stats strong {
+  font-size: 18px;
+}
+.account-stats span {
+  font-size: 11px;
+  color: #667085;
+}
+.close-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #cfe7d7;
+  border-radius: 15px;
+  background: #f3fbf5;
+}
+.close-box h2 {
+  font-size: 17px;
+  margin: 0 0 5px;
+}
+.close-box p {
+  font-size: 13px;
+  color: #667085;
+  margin: 0;
+}
+.primary {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary, #2357a6);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.primary:disabled {
+  opacity: 0.5;
+}
+.footnote {
+  font-size: 12px;
+  margin: 0;
+}
+.notice {
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin: 0;
+}
+.error {
+  background: #fff0ee;
+  color: #a33a32;
+}
+.success {
+  background: #ebf8ef;
+  color: #207347;
+}
+@media (max-width: 540px) {
+  .page {
+    padding: 12px;
+  }
+  .metrics {
+    gap: 6px;
+  }
+  .metrics div {
+    padding: 10px;
+  }
+  .metrics span {
+    font-size: 11px;
+  }
+  .close-box {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .account-stats {
+    grid-template-columns: 1fr;
+  }
+}

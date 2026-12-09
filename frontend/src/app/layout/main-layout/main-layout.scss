@@ -48,3 +48,13 @@
     z-index: 1050;
   }
 }
+
+@media (max-width: 1023px) {
+  .app-shell.is-driver .workspace {
+    margin-left: 0;
+  }
+
+  .app-shell.is-driver .main-content {
+    padding-bottom: 82px;
+  }
+}

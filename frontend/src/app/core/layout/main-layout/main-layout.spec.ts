@@ -1,5 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
 import { MainLayout } from './main-layout';
+import { Auth } from '../../services/auth';
 
 describe('MainLayout', () => {
   let component: MainLayout;
@@ -8,6 +11,11 @@ describe('MainLayout', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MainLayout],
+      providers: [
+        provideHttpClient(),
+        provideRouter([]),
+        { provide: Auth, useValue: { user: () => ({ role: 'ADMIN', nom: 'Test Admin' }) } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(MainLayout);

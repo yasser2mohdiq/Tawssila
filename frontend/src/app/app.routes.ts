@@ -12,6 +12,12 @@ const homeRedirectGuard: CanActivateFn = () => {
 };
 
 export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/welcome/welcome.page').then((m) => m.WelcomePage),
+  },
   { path: 'login', loadComponent: () => import('./features/auth/login/login').then((m) => m.Login) },
   {
     path: 'register',
@@ -21,6 +27,11 @@ export const routes: Routes = [
     path: 'forgot-password',
     loadComponent: () =>
       import('./features/auth/forgot-password/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () =>
+      import('./features/auth/reset-password/reset-password').then((m) => m.ResetPassword),
   },
   {
     path: 'forbidden',
@@ -33,6 +44,11 @@ export const routes: Routes = [
   },
   {
     path: 'tracking/:trackingNumber',
+    loadComponent: () =>
+      import('./features/tracking/public-tracking/public-tracking').then((m) => m.PublicTracking),
+  },
+  {
+    path: 'suivi/:trackingNumber',
     loadComponent: () =>
       import('./features/tracking/public-tracking/public-tracking').then((m) => m.PublicTracking),
   },
@@ -156,8 +172,8 @@ export const routes: Routes = [
           description: 'Préférences de la plateforme Tawssila et gestion système.',
         },
         loadComponent: () =>
-          import('./features/section-placeholder/section-placeholder.page').then(
-            (m) => m.SectionPlaceholderPage,
+          import('./features/admin/settings/admin-settings.page').then(
+            (m) => m.AdminSettingsPage,
           ),
       },
       // Livreur space
@@ -184,21 +200,132 @@ export const routes: Routes = [
             (m) => m.DriverDocumentsPage,
           ),
       },
-      // Client space
       {
-        path: 'client/orders',
+        path: 'client',
         canActivate: [roleGuard],
-        data: { roles: ['CLIENT'], title: 'Mes commandes' },
-        loadComponent: () => import('./features/client/orders/orders').then((m) => m.Orders),
+        data: { roles: ['CLIENT'] },
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+          {
+            path: 'dashboard',
+            data: { title: 'Tableau de bord' },
+            loadComponent: () =>
+              import('./features/client/dashboard/dashboard.page').then(
+                (m) => m.ClientDashboardPage,
+              ),
+          },
+          {
+            path: 'commandes/nouvelle',
+            data: { title: 'Nouvelle commande' },
+            loadComponent: () =>
+              import('./features/client/new-order/new-order.page').then(
+                (m) => m.ClientNewOrderPage,
+              ),
+          },
+          {
+            path: 'colis',
+            data: { title: 'Mes colis' },
+            loadComponent: () =>
+              import('./features/client/parcels/parcels.page').then(
+                (m) => m.ClientParcelsPage,
+              ),
+          },
+          {
+            path: 'colis/:id',
+            data: { title: 'Détail du colis' },
+            loadComponent: () =>
+              import('./features/client/parcel-detail/parcel-detail.page').then(
+                (m) => m.ClientParcelDetailPage,
+              ),
+          },
+          {
+            path: 'factures',
+            data: { title: 'Mes factures' },
+            loadComponent: () =>
+              import('./features/client/invoices/invoices.page').then(
+                (m) => m.ClientInvoicesPage,
+              ),
+          },
+          {
+            path: 'profil',
+            data: {
+              title: 'Mon profil',
+              description: 'Consultez les informations de votre compte.',
+              icon: 'person',
+            },
+            loadComponent: () =>
+              import('./features/client/profile/client-profile.page').then(
+                (m) => m.ClientProfilePage,
+              ),
+          },
+          { path: 'orders', pathMatch: 'full', redirectTo: 'colis' },
+          {
+            path: 'adresses',
+            data: { title: 'Mes adresses' },
+            loadComponent: () =>
+              import('./features/client/adresses/client-adresses.page').then(
+                (m) => m.ClientAdressesPage,
+              ),
+          },
+        ],
       },
       {
-        path: 'client/adresses',
+        path: 'livreur',
         canActivate: [roleGuard],
-        data: { roles: ['CLIENT'], title: 'Mes adresses' },
-        loadComponent: () =>
-          import('./features/client/adresses/client-adresses.page').then(
-            (m) => m.ClientAdressesPage,
-          ),
+        data: { roles: ['LIVREUR'] },
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'tournee' },
+          {
+            path: 'tournee',
+            data: { title: 'Ma tournée' },
+            loadComponent: () =>
+              import('./features/livreur/tournee-jour/tournee-jour').then(
+                (m) => m.TourneeJourPage,
+              ),
+          },
+          {
+            path: 'colis/:id',
+            data: { title: 'Détail du colis' },
+            loadComponent: () =>
+              import('./features/livreur/colis-detail/colis-detail').then(
+                (m) => m.ColisDetailPage,
+              ),
+          },
+          {
+            path: 'colis/:id/confirmation',
+            data: { title: 'Confirmer la livraison' },
+            loadComponent: () =>
+              import('./features/livreur/confirmation/confirmation').then(
+                (m) => m.ConfirmationPage,
+              ),
+          },
+          {
+            path: 'colis/:id/incident',
+            data: { title: 'Déclarer un incident' },
+            loadComponent: () =>
+              import('./features/livreur/incident/incident').then(
+                (m) => m.IncidentPage,
+              ),
+          },
+          {
+            path: 'carte',
+            data: { title: 'Carte de tournée' },
+            loadComponent: () =>
+              import('./features/livreur/carte/carte').then((m) => m.CartePage),
+          },
+          {
+            path: 'bilan',
+            data: { title: 'Bilan de la tournée' },
+            loadComponent: () =>
+              import('./features/livreur/bilan/bilan').then((m) => m.BilanPage),
+          },
+          {
+            path: 'profil',
+            data: { title: 'Mon profil' },
+            loadComponent: () =>
+              import('./features/livreur/profil/profil').then((m) => m.ProfilPage),
+          },
+        ],
       },
     ],
   },

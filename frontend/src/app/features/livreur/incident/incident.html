@@ -1,0 +1,73 @@
+<main class="page">
+  <a class="back" href="/livreur/tournee"><mat-icon>arrow_back</mat-icon> Ma tournée</a>
+  <header>
+    <p class="eyebrow">AIDE À LA LIVRAISON</p>
+    <h1>Signaler un incident</h1>
+    <p class="muted">Décrivez le problème rencontré pour que l’équipe puisse assurer le suivi.</p>
+  </header>
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  @if (submitted()) {
+    <section class="card success-card">
+      <mat-icon>check_circle</mat-icon>
+      <h2>Incident transmis</h2>
+      <p>Votre signalement a été enregistré. Vous pouvez revenir à votre tournée.</p>
+      <a class="primary" href="/livreur/tournee">Retour à la tournée</a>
+    </section>
+  } @else {
+    <form class="card form" (ngSubmit)="submit()">
+      <label
+        ><span>Commande concernée</span>
+        <select
+          [ngModel]="orderId()"
+          (ngModelChange)="orderId.set($event ? +$event : null)"
+          name="commande"
+          required
+          [disabled]="loading()"
+        >
+          @for (order of orders(); track order.id) {
+            <option [value]="order.id">
+              #{{ order.id }} · {{ order.clientNom }} · {{ order.adresseArrivee }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (!loading() && orders().length === 0) {
+        <p class="muted">Aucune commande active à signaler.</p>
+      }
+      <label
+        ><span>Type d’incident</span>
+        <select [ngModel]="type()" (ngModelChange)="type.set($event)" name="type">
+          <option value="CLIENT_ABSENT">{{ label('CLIENT_ABSENT') }}</option>
+          <option value="ADRESSE_INTROUVABLE">{{ label('ADRESSE_INTROUVABLE') }}</option>
+          <option value="COLIS_ENDOMMAGE">{{ label('COLIS_ENDOMMAGE') }}</option>
+          <option value="REFUS_DU_COLIS">{{ label('REFUS_DU_COLIS') }}</option>
+          <option value="AUTRE">{{ label('AUTRE') }}</option>
+        </select>
+      </label>
+      <label
+        ><span>Détails complémentaires <small>(facultatif)</small></span
+        ><textarea
+          rows="5"
+          maxlength="800"
+          [ngModel]="description()"
+          (ngModelChange)="description.set($event)"
+          name="description"
+          placeholder="Indiquez les informations utiles au traitement…"
+        ></textarea
+        ><small class="counter">{{ description().length }} / 800</small></label
+      >
+      <p class="privacy">
+        <mat-icon>info</mat-icon> Évitez d’inclure des informations personnelles non nécessaires.
+      </p>
+      <button
+        class="primary"
+        type="submit"
+        [disabled]="busy() || loading() || orders().length === 0"
+      >
+        {{ busy() ? 'Envoi en cours…' : 'Envoyer le signalement' }}
+      </button>
+    </form>
+  }
+</main>

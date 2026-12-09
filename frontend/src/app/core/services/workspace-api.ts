@@ -7,12 +7,17 @@ import {
   ApiAvis,
   ApiCommande,
   ApiCommandeStatus,
+  ApiCourierLocation,
+  ApiDisponibilite,
+  ApiDeliveryProof,
+  ApiFacture,
   ApiDocument,
   ApiHistorique,
   ApiIncident,
   ApiLivreur,
   ApiModePaiement,
   ApiNotification,
+  ApiPlatformSettings,
   ApiStatsLivreur,
   ApiTournee,
   ApiTracking,
@@ -34,6 +39,14 @@ export class WorkspaceApi {
   // Public
   zones(): Observable<ApiZone[]> {
     return this.http.get<ApiZone[]>(this.url('/public/zones'));
+  }
+
+  adminSettings(): Observable<ApiPlatformSettings> {
+    return this.http.get<ApiPlatformSettings>(this.url('/admin/settings'));
+  }
+
+  updateAdminSettings(settings: ApiPlatformSettings): Observable<ApiPlatformSettings> {
+    return this.http.put<ApiPlatformSettings>(this.url('/admin/settings'), settings);
   }
 
   track(trackingNumber: string): Observable<ApiTracking> {
@@ -64,6 +77,14 @@ export class WorkspaceApi {
     return this.http.get<ApiCommande[]>(this.url('/client/commandes'));
   }
 
+  clientInvoices(): Observable<ApiFacture[]> {
+    return this.http.get<ApiFacture[]>(this.url('/client/factures'));
+  }
+
+  downloadInvoicePdf(id: number): Observable<Blob> {
+    return this.http.get(this.url(`/client/factures/${id}/pdf`), { responseType: 'blob' });
+  }
+
   clientOrderDetail(id: number): Observable<ApiCommande> {
     return this.http.get<ApiCommande>(this.url(`/client/commandes/${id}`));
   }
@@ -81,6 +102,13 @@ export class WorkspaceApi {
 
   cancelOrder(id: number): Observable<ApiCommande> {
     return this.http.post<ApiCommande>(this.url(`/client/commandes/${id}/annuler`), {});
+  }
+
+  confirmBankTransfer(commandeId: number): Observable<ApiCommande> {
+    return this.http.put<ApiCommande>(
+      this.url(`/admin/paiements/virements/${commandeId}/confirmer`),
+      {},
+    );
   }
 
   history(id: number): Observable<ApiHistorique[]> {
@@ -125,6 +153,20 @@ export class WorkspaceApi {
     return this.http.post<ApiAvis>(this.url(`/client/commandes/${commandeId}/avis`), value);
   }
 
+  clientAvis(commandeId: number): Observable<ApiAvis | null> {
+    return this.http.get<ApiAvis | null>(this.url(`/client/commandes/${commandeId}/avis`));
+  }
+
+  declareClientIncident(
+    commandeId: number,
+    value: { type: ApiTypeIncident; description: string },
+  ): Observable<ApiIncident> {
+    return this.http.post<ApiIncident>(
+      this.url(`/client/commandes/${commandeId}/incident`),
+      value,
+    );
+  }
+
   // Livreur
   availableOrders(): Observable<ApiCommande[]> {
     return this.http.get<ApiCommande[]>(this.url('/livreur/commandes/disponibles'));
@@ -136,6 +178,14 @@ export class WorkspaceApi {
 
   driverOrders(): Observable<ApiCommande[]> {
     return this.http.get<ApiCommande[]>(this.url('/livreur/commandes'));
+  }
+
+  driverAvailability(): Observable<ApiDisponibilite> {
+    return this.http.get<ApiDisponibilite>(this.url('/livreur/disponibilite'));
+  }
+
+  updateDriverAvailability(disponible: boolean): Observable<ApiDisponibilite> {
+    return this.http.put<ApiDisponibilite>(this.url('/livreur/disponibilite'), { disponible });
   }
 
   startDelivery(id: number): Observable<ApiCommande> {
@@ -180,6 +230,49 @@ export class WorkspaceApi {
     return this.http.post<ApiIncident>(
       this.url(`/livreur/commandes/${commandeId}/incident`),
       value,
+    );
+  }
+
+  uploadDeliveryProof(commandeId: number, signature: Blob, photo: File): Observable<ApiDeliveryProof> {
+    const formData = new FormData();
+    formData.append('signature', signature, 'signature.png');
+    formData.append('photo', photo, photo.name);
+    return this.http.post<ApiDeliveryProof>(
+      this.url(`/livreur/commandes/${commandeId}/preuve`),
+      formData,
+    );
+  }
+
+  clientDeliveryProof(commandeId: number): Observable<ApiDeliveryProof> {
+    return this.http.get<ApiDeliveryProof>(this.url(`/client/commandes/${commandeId}/preuve`));
+  }
+
+  dispatcherDeliveryProof(commandeId: number): Observable<ApiDeliveryProof> {
+    return this.http.get<ApiDeliveryProof>(
+      this.url(`/dispatcher/commandes/${commandeId}/preuve`),
+    );
+  }
+
+  clientDeliveryProofFile(commandeId: number, kind: 'photo' | 'signature'): Observable<Blob> {
+    return this.http.get(this.url(`/client/commandes/${commandeId}/preuve/${kind}`), {
+      responseType: 'blob',
+    });
+  }
+
+  dispatcherDeliveryProofFile(commandeId: number, kind: 'photo' | 'signature'): Observable<Blob> {
+    return this.http.get(
+      this.url(`/dispatcher/commandes/${commandeId}/preuve/${kind}`),
+      { responseType: 'blob' },
+    );
+  }
+
+  updateCourierLocation(value: { latitude: number; longitude: number }): Observable<ApiCourierLocation> {
+    return this.http.put<ApiCourierLocation>(this.url('/livreur/localisation'), value);
+  }
+
+  clientCourierLocation(commandeId: number): Observable<ApiCourierLocation | null> {
+    return this.http.get<ApiCourierLocation | null>(
+      this.url(`/client/commandes/${commandeId}/position`),
     );
   }
 

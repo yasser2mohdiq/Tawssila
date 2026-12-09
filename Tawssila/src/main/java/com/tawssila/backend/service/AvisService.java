@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -54,6 +55,23 @@ public class AvisService {
                 client.getNom() + " a laissé un avis (" + request.note() + "/5) sur la commande #" + commande.getId()
         );
         return response;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<AvisResponse> trouverPourClient(String clientEmail, Long commandeId) {
+        Client client = clientRepository.findByEmail(clientEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Client introuvable"));
+        Commande commande = commandeRepository.findById(commandeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Commande introuvable: " + commandeId));
+        if (!commande.getClient().getId().equals(client.getId())) {
+            throw new ResourceNotFoundException("Commande introuvable");
+        }
+        if (commande.getStatut() != StatutCommande.LIVREE) {
+            throw new InvalidCommandeStateException("Avis possible uniquement sur une commande LIVREE");
+        }
+        return avisRepository.findByCommandeId(commandeId)
+                .filter(avis -> avis.getClient().getId().equals(client.getId()))
+                .map(this::toResponse);
     }
 
     @Transactional(readOnly = true)

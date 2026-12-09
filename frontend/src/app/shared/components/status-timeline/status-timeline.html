@@ -1,0 +1,16 @@
+<ol class="timeline" aria-label="Historique du colis">
+  @for (event of history(); track event.date + event.statut) {
+    <li class="timeline-item">
+      <span class="timeline-marker" aria-hidden="true"></span>
+      <div class="timeline-content">
+        <app-status-chip [status]="event.statut" />
+        <time [attr.datetime]="event.date">{{ event.date | date: 'dd/MM/yyyy, HH:mm' }}</time>
+        @if (event.commentaire) {
+          <p>{{ event.commentaire }}</p>
+        }
+      </div>
+    </li>
+  } @empty {
+    <li class="timeline-empty">Aucun historique disponible.</li>
+  }
+</ol>

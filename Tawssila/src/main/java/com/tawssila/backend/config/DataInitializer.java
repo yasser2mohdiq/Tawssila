@@ -37,11 +37,17 @@ public class DataInitializer {
     @Value("${app.admin.password}")
     private String adminPassword;
 
+    @Value("${app.seed-demo-data:false}")
+    private boolean seedDemoData;
+
     @Bean
     CommandLineRunner initData() {
         return args -> {
             seedRoles();
             seedAdmin();
+            if (!seedDemoData) {
+                return;
+            }
 
             Zone centre = seedZone("Centre-ville", "25.00");
             Zone peripherie = seedZone("Périphérie", "40.00");
@@ -94,12 +100,15 @@ public class DataInitializer {
 
     private void seedAdmin() {
         if (!utilisateurRepository.existsByEmail(adminEmail)) {
+            if (adminPassword == null || adminPassword.isBlank() || adminPassword.length() < 8) {
+                throw new IllegalStateException(
+                        "Set ADMIN_PASSWORD to at least 8 characters before creating the first administrator");
+            }
             Role adminRole = role(RoleNom.ADMIN);
             Utilisateur admin = new Utilisateur();
             admin.setNom("Administrateur");
             admin.setEmail(adminEmail);
             admin.setMotDePasse(passwordEncoder.encode(adminPassword));
-            admin.setTelephone("0600000000");
             admin.setRole(adminRole);
             admin.setActif(true);
             utilisateurRepository.save(admin);

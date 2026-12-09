@@ -1,0 +1,29 @@
+# Copy to src/main/resources/application-local.properties and replace values.
+spring.datasource.url=jdbc:mysql://localhost:3306/tawssila_db
+spring.datasource.username=root
+spring.datasource.password=
+
+# Required only when bootstrapping the first admin user.
+app.admin.email=admin@tawssila.local
+app.admin.password=
+
+# Development samples only; leave false in production.
+app.seed-demo-data=true
+app.frontend-url=http://localhost:4200
+
+# Local testing can use the ephemeral development signing key.
+# Production must set JWT_SECRET to a strong Base64-encoded key.
+app.jwt.secret=${JWT_SECRET:}
+
+# Leave mail and SMS fields empty until real provider credentials are configured.
+spring.mail.host=
+spring.mail.port=587
+spring.mail.username=
+spring.mail.password=
+spring.mail.properties.mail.smtp.auth=true
+spring.mail.properties.mail.smtp.starttls.enable=true
+app.notifications.email.from=
+
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_FROM_NUMBER=

@@ -1,0 +1,80 @@
+<main class="page">
+  <a class="back" href="/livreur/tournee"><mat-icon>arrow_back</mat-icon> Ma tournée</a>
+  <header>
+    <p class="eyebrow">NAVIGATION</p>
+    <h1>Carte de la tournée</h1>
+    <p class="muted">Les arrêts sont présentés dans l’ordre assigné.</p>
+  </header>
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  @if (loading()) {
+    <section class="card">Chargement du parcours…</section>
+  } @else if (stops().length === 0) {
+    <section class="card empty">Aucun arrêt à afficher.</section>
+  } @else {
+    <section class="map-card card" aria-label="Schéma des arrêts">
+      <div class="map-header">
+        <div>
+          <strong>{{ stops().length }} arrêts</strong
+          ><span class="muted">{{ tour() ? 'Tournée #' + tour()!.id : 'Tournée du jour' }}</span>
+        </div>
+        @if (routeUrl()) {
+          <a class="primary" [href]="routeUrl()" target="_blank" rel="noopener noreferrer"
+            ><mat-icon>navigation</mat-icon> Ouvrir l’itinéraire</a
+          >
+        }
+      </div>
+      <div class="diagram" aria-hidden="true">
+        <div class="road"></div>
+        @for (stop of stops(); track stop.id; let i = $index) {
+          <div
+            class="pin"
+            [class.current]="stop.id === currentStopId()"
+            [class.delivered]="stop.statut === 'LIVREE'"
+            [style.top.%]="((i + 1) / (stops().length + 1)) * 100"
+            [style.left.%]="i % 2 === 0 ? 37 : 63"
+          >
+            <span>{{ i + 1 }}</span>
+          </div>
+        }
+        <div class="map-caption">
+          <mat-icon>route</mat-icon> Parcours schématique · utilisez l’itinéraire externe pour la
+          navigation
+        </div>
+      </div>
+      <div class="legend">
+        <span><i class="current-dot"></i> Prochain arrêt</span
+        ><span><i class="done-dot"></i> Livré</span
+        ><span><i class="pending-dot"></i> À effectuer</span>
+      </div>
+    </section>
+    <section class="stop-list">
+      <h2>Arrêts numérotés</h2>
+      @for (stop of stops(); track stop.id; let i = $index) {
+        <article class="card stop" [class.active]="stop.id === currentStopId()">
+          <div class="number" [class.done]="stop.statut === 'LIVREE'">{{ i + 1 }}</div>
+          <div class="stop-main">
+            <div class="stop-title">
+              <strong>Commande #{{ stop.id }}</strong>
+              @if (stop.id === currentStopId()) {
+                <span class="current-label">Prochain arrêt</span>
+              }
+              <app-status-chip [status]="statusFor(stop.statut)" />
+            </div>
+            <p>{{ stop.adresseArrivee }}</p>
+            <small>{{ stop.clientNom }} · {{ stop.zoneNom }}</small>
+          </div>
+          <a
+            class="map-link"
+            [href]="stopUrl(stop.adresseArrivee)"
+            target="_blank"
+            rel="noopener noreferrer"
+            [attr.aria-label]="'Ouvrir l’adresse de la commande ' + stop.id + ' dans Maps'"
+            ><mat-icon>near_me</mat-icon></a
+          >
+        </article>
+      }
+    </section>
+  }
+</main>

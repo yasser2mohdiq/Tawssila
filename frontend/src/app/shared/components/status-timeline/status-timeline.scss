@@ -1,0 +1,64 @@
+:host {
+  display: block;
+}
+
+.timeline {
+  margin: 0;
+  padding: 2px 0;
+  list-style: none;
+}
+
+.timeline-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 12px;
+  min-height: 76px;
+}
+
+.timeline-item:not(:last-child)::before {
+  position: absolute;
+  top: 14px;
+  bottom: -1px;
+  left: 6px;
+  width: 2px;
+  background: #e5e7eb;
+  content: '';
+}
+
+.timeline-marker {
+  position: relative;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  margin-top: 6px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--accent, #f97316);
+  box-shadow: 0 0 0 1px #fed7aa;
+}
+
+.timeline-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-bottom: 18px;
+}
+
+.timeline-content time {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.timeline-content p {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.timeline-empty {
+  color: #64748b;
+  font-size: 13px;
+}

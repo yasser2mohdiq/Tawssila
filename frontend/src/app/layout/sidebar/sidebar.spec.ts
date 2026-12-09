@@ -35,9 +35,9 @@ describe('SidebarComponent', () => {
             user: userSignal.asReadonly(),
             redirectForRole: (role: UserRole) =>
               role === 'LIVREUR'
-                ? '/driver/my-tours'
+                  ? '/livreur/tournee'
                 : role === 'CLIENT'
-                  ? '/client/orders'
+                    ? '/client/dashboard'
                   : '/dashboard',
           },
         },
@@ -83,9 +83,10 @@ describe('SidebarComponent', () => {
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Mes tournées');
-    expect(text).toContain('Mes statistiques');
-    expect(text).toContain('Mes documents');
+    expect(text).toContain('Ma tournée');
+    expect(text).toContain('Carte');
+    expect(text).toContain('Bilan');
+    expect(text).toContain('Profil');
     expect(text).not.toContain('Utilisateurs');
     expect(text).not.toContain('Mes commandes');
   });
@@ -100,8 +101,11 @@ describe('SidebarComponent', () => {
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Mes commandes');
-    expect(text).toContain('Mes adresses');
+    expect(text).toContain('Tableau de bord');
+    expect(text).toContain('Nouvelle commande');
+    expect(text).toContain('Mes colis');
+    expect(text).toContain('Mes factures');
+    expect(text).toContain('Mon profil');
     expect(text).not.toContain('Dashboard');
     expect(text).not.toContain('Mes tournées');
   });

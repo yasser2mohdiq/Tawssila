@@ -33,6 +33,22 @@
         </button>
       }
     </div>
+  } @else if (isClientOrDriver()) {
+    <div class="tracking-search-wrapper">
+      <mat-icon class="search-icon" aria-hidden="true">search</mat-icon>
+      <input
+        type="search"
+        class="search-input"
+        [value]="trackingQuery()"
+        (input)="onTrackingInput($event)"
+        (keydown.enter)="submitTracking()"
+        placeholder="Entrer un numéro de suivi..."
+        aria-label="Entrer un numéro de suivi"
+      />
+      <button type="button" class="tracking-search-btn" aria-label="Rechercher le suivi" (click)="submitTracking()">
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+    </div>
   } @else {
     <span class="topbar-spacer"></span>
   }
@@ -60,8 +76,13 @@
               <button type="button" class="mark-all" (click)="markAllRead()">Tout lire</button>
             }
           </div>
+          @if (notificationError()) {
+            <p class="notif-empty" role="alert">{{ notificationError() }}</p>
+          }
           @if (notifications().length === 0) {
-            <p class="notif-empty">Aucune nouvelle notification pour le moment.</p>
+            @if (!notificationError()) {
+              <p class="notif-empty">Aucune nouvelle notification pour le moment.</p>
+            }
           } @else {
             <ul class="notif-list">
               @for (n of notifications(); track n.id) {

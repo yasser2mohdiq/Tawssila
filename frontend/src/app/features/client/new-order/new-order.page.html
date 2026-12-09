@@ -1,0 +1,269 @@
+<main class="order-page">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">ESPACE CLIENT</span>
+      <h1>Créer un nouvel envoi</h1>
+      <p>Quelques informations suffisent pour organiser votre livraison.</p>
+    </div>
+    <a routerLink="/client/colis">Mes colis <span aria-hidden="true">→</span></a>
+  </header>
+
+  @if (createdOrder(); as order) {
+    <section class="success-card" role="status">
+      <div class="success-icon" aria-hidden="true">✓</div>
+      <span class="eyebrow">ENVOI CONFIRMÉ</span>
+      <h2>Votre colis est créé !</h2>
+      <p>
+        Nous préparons sa prise en charge. Vous pourrez suivre chaque étape depuis votre espace
+        client.
+      </p>
+      <div class="tracking-label">
+        <span>NUMÉRO DE SUIVI</span>
+        <strong>{{ order.trackingNumber || 'En cours d’attribution' }}</strong>
+      </div>
+      @if (order.trackingNumber) {
+        <a class="primary-button" [routerLink]="['/suivi', order.trackingNumber]">
+          Suivre mon colis <span aria-hidden="true">→</span>
+        </a>
+        @if (qrDataUrl(); as qr) {
+          <img
+            class="qr-preview"
+            [src]="qr"
+            alt="QR code du numéro de suivi"
+            width="180"
+            height="180"
+          />
+          <a
+            class="secondary-button"
+            [href]="qr"
+            [download]="'tawssila-' + order.trackingNumber + '.png'"
+          >
+            Télécharger l’étiquette (QR)
+          </a>
+        } @else if (qrError()) {
+          <p class="error-message" role="alert">{{ qrError() }}</p>
+        } @else {
+          <p class="helper">Génération du QR code…</p>
+        }
+      }
+      <a class="text-link" [routerLink]="['/client/colis', order.id]">
+        Voir les détails de la commande
+      </a>
+    </section>
+  } @else {
+    <section class="wizard">
+      <ol class="stepper" aria-label="Étapes de création">
+        @for (label of ['Expéditeur', 'Destinataire', 'Colis', 'Récapitulatif']; track $index) {
+          <li [class.active]="step() === $index" [class.done]="step() > $index">
+            <span>{{ $index + 1 }}</span>
+            <strong>{{ label }}</strong>
+          </li>
+        }
+      </ol>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (step() === 0) {
+          <section class="step-content">
+            <h2>Expéditeur et adresse de collecte</h2>
+            <p class="step-description">
+              Les informations de l’expéditeur proviennent de votre compte Tawssila.
+            </p>
+            <div class="sender-summary">
+              <strong>{{ auth.user()?.nom || 'Votre compte client' }}</strong>
+              <span>{{ auth.user()?.email || 'Coordonnées du compte' }}</span>
+            </div>
+            <label class="field">
+              <span>Adresse de collecte <b>*</b></span>
+              <input
+                formControlName="adresseDepart"
+                placeholder="Rue, ville, code postal"
+                autocomplete="street-address"
+              />
+              @if (form.controls.adresseDepart.touched && form.controls.adresseDepart.invalid) {
+                <small class="field-error">L’adresse de collecte est obligatoire.</small>
+              }
+            </label>
+            @if (addresses().length > 0) {
+              <label class="saved-address">
+                Adresse enregistrée
+                <select (change)="applyAddress('adresseDepart', $event)">
+                  <option value="">Choisir une adresse…</option>
+                  @for (address of addresses(); track address.id) {
+                    <option [value]="address.id">
+                      {{ address.libelle || address.rue }} · {{ address.ville }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
+            <label class="field">
+              <span>Zone tarifaire <b>*</b></span>
+              <select formControlName="zoneId">
+                <option [ngValue]="0" disabled>Choisir une zone</option>
+                @for (zone of zones(); track zone.id) {
+                  <option [ngValue]="zone.id">{{ zone.nom }} · {{ zone.tarifBase }} MAD</option>
+                }
+              </select>
+              @if (form.controls.zoneId.touched && form.controls.zoneId.invalid) {
+                <small class="field-error">Choisissez une zone de livraison.</small>
+              }
+            </label>
+          </section>
+        } @else if (step() === 1) {
+          <section class="step-content">
+            <h2>Destinataire et adresse de livraison</h2>
+            <p class="step-description">
+              Indiquez un numéro auquel le livreur pourra joindre le destinataire.
+            </p>
+            <label class="field">
+              <span>Nom du destinataire <b>*</b></span>
+              <input formControlName="destinataireNom" autocomplete="name" />
+              @if (form.controls.destinataireNom.touched && form.controls.destinataireNom.invalid) {
+                <small class="field-error">Saisissez un nom d’au moins 2 caractères.</small>
+              }
+            </label>
+            <label class="field">
+              <span>Téléphone du destinataire <b>*</b></span>
+              <input
+                formControlName="destinataireTelephone"
+                type="tel"
+                autocomplete="tel"
+                placeholder="+212 6 00 00 00 00"
+              />
+              @if (
+                form.controls.destinataireTelephone.touched &&
+                form.controls.destinataireTelephone.invalid
+              ) {
+                <small class="field-error">Saisissez un numéro de téléphone valide.</small>
+              }
+            </label>
+            <label class="field">
+              <span>Adresse de livraison <b>*</b></span>
+              <input
+                formControlName="adresseArrivee"
+                placeholder="Rue, ville, code postal"
+                autocomplete="shipping street-address"
+              />
+              @if (form.controls.adresseArrivee.touched && form.controls.adresseArrivee.invalid) {
+                <small class="field-error">L’adresse de livraison est obligatoire.</small>
+              }
+            </label>
+            @if (addresses().length > 0) {
+              <label class="saved-address">
+                Adresse enregistrée
+                <select (change)="applyAddress('adresseArrivee', $event)">
+                  <option value="">Choisir une adresse…</option>
+                  @for (address of addresses(); track address.id) {
+                    <option [value]="address.id">
+                      {{ address.libelle || address.rue }} · {{ address.ville }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
+          </section>
+        } @else if (step() === 2) {
+          <section class="step-content">
+            <h2>Informations sur le colis</h2>
+            <p class="step-description">
+              Ces informations aident le livreur à préparer la prise en charge.
+            </p>
+            <label class="field">
+              <span>Type de colis <b>*</b></span>
+              <select formControlName="typeColis">
+                <option value="STANDARD">Standard</option>
+                <option value="DOCUMENT">Documents</option>
+                <option value="FRAGILE">Fragile</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Poids <b>*</b></span>
+              <div class="input-suffix">
+                <input type="number" min="0.01" step="0.1" formControlName="poids" />
+                <span>kg</span>
+              </div>
+              @if (form.controls.poids.touched && form.controls.poids.invalid) {
+                <small class="field-error">Le poids doit être supérieur à 0 kg.</small>
+              }
+            </label>
+            <label class="field">
+              <span>Dimensions (L × l × h) <b>*</b></span>
+              <input formControlName="dimensions" placeholder="Ex. 30 × 20 × 10 cm" />
+              @if (form.controls.dimensions.touched && form.controls.dimensions.invalid) {
+                <small class="field-error">Indiquez les dimensions du colis.</small>
+              }
+            </label>
+            <label class="field">
+              <span>Description du contenu <small>(facultatif)</small></span>
+              <textarea
+                rows="3"
+                formControlName="description"
+                placeholder="Ex. vêtements, petit équipement…"
+              ></textarea>
+            </label>
+            <p class="helper">
+              Évitez les informations sensibles non nécessaires. Les détails sont transmis au
+              livreur avec la commande.
+            </p>
+          </section>
+        } @else {
+          <section class="step-content">
+            <h2>Récapitulatif et paiement</h2>
+            <p class="step-description">
+              Vérifiez les informations avant de confirmer l’envoi.
+            </p>
+            <label class="field">
+              <span>Mode de paiement</span>
+              <select formControlName="modePaiement">
+                <option value="COD">À la livraison</option>
+                <option value="CARTE" disabled>Carte bancaire (indisponible)</option>
+                <option value="VIREMENT">Virement</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Distance estimée <small>(facultatif)</small></span>
+              <div class="input-suffix">
+                <input type="number" min="0" step="0.5" formControlName="distanceKm" placeholder="0" />
+                <span>km</span>
+              </div>
+            </label>
+            <dl class="review">
+              <div><dt>Expéditeur</dt><dd>{{ auth.user()?.nom || 'Votre compte client' }}</dd></div>
+              <div><dt>Collecte</dt><dd>{{ form.controls.adresseDepart.value }}</dd></div>
+              <div><dt>Destinataire</dt><dd>{{ form.controls.destinataireNom.value }} · {{ form.controls.destinataireTelephone.value }}</dd></div>
+              <div><dt>Livraison</dt><dd>{{ form.controls.adresseArrivee.value }}</dd></div>
+              <div><dt>Colis</dt><dd>{{ form.controls.typeColis.value }} · {{ form.controls.poids.value }} kg · {{ form.controls.dimensions.value }}</dd></div>
+              <div><dt>Zone</dt><dd>{{ selectedZone()?.nom || '—' }}</dd></div>
+              <div><dt>Tarif estimé</dt><dd><strong>{{ estimatedPrice() | number:'1.2-2' }} MAD</strong></dd></div>
+            </dl>
+            <p class="helper">
+              L’API actuelle enregistre le nom, le téléphone et les détails du colis dans la
+              description de la commande.
+            </p>
+          </section>
+        }
+
+        @if (error()) {
+          <p class="error-message" role="alert">{{ error() }}</p>
+        }
+        <footer class="wizard-actions">
+          @if (step() > 0) {
+            <button class="secondary-button" type="button" (click)="previous()">← Retour</button>
+          } @else {
+            <span></span>
+          }
+          @if (step() < 3) {
+            <button class="primary-button" type="button" (click)="next()">
+              Continuer <span aria-hidden="true">→</span>
+            </button>
+          } @else {
+            <button class="primary-button" type="submit" [disabled]="loading()">
+              {{ loading() ? 'Création…' : 'Confirmer l’envoi' }}
+              <span aria-hidden="true">→</span>
+            </button>
+          }
+        </footer>
+      </form>
+    </section>
+  }
+</main>

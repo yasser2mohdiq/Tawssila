@@ -5,7 +5,12 @@ export type ApiVehicleType = 'VELO' | 'MOTO' | 'VOITURE' | 'CAMIONNETTE';
 export type ApiModePaiement = 'COD' | 'CARTE' | 'VIREMENT';
 export type ApiStatutPaiement = 'PAYE' | 'IMPAYE' | 'REMBOURSE';
 export type ApiStatutTournee = 'PLANIFIEE' | 'EN_COURS' | 'TERMINEE';
-export type ApiTypeIncident = 'CLIENT_ABSENT' | 'ADRESSE_INTROUVABLE' | 'COLIS_ENDOMMAGE' | 'AUTRE';
+export type ApiTypeIncident =
+  | 'CLIENT_ABSENT'
+  | 'ADRESSE_INTROUVABLE'
+  | 'COLIS_ENDOMMAGE'
+  | 'REFUS_DU_COLIS'
+  | 'AUTRE';
 
 export interface ApiCommande {
   id: number;
@@ -62,6 +67,40 @@ export interface ApiUserRow {
   actif: boolean;
 }
 
+export interface ApiPlatformSettings {
+  platformName: string;
+  supportEmail: string | null;
+  supportTelephone: string | null;
+  inAppNotificationsEnabled: boolean;
+  legalName: string | null;
+  legalAddress: string | null;
+  ice: string | null;
+  taxIdentifier: string | null;
+  tradeRegister: string | null;
+  vatIdentifier: string | null;
+}
+
+export interface ApiDeliveryProof {
+  commandeId: number;
+  uploadedAt: string;
+}
+
+export interface ApiCourierLocation {
+  latitude: number;
+  longitude: number;
+  updatedAt: string;
+}
+
+export interface ApiFacture {
+  id: number;
+  reference: string;
+  commandeId: number;
+  issuedAt: string;
+  montant: number;
+  modePaiement: ApiModePaiement | null;
+  statutPaiement: ApiStatutPaiement;
+}
+
 export interface ApiLivreur {
   id: number;
   nom: string;
@@ -75,6 +114,10 @@ export interface ApiLivreur {
   vehiculeId: number | null;
   vehiculeMatricule: string | null;
   vehiculeType?: ApiVehicleType | string | null;
+}
+
+export interface ApiDisponibilite {
+  disponible: boolean;
 }
 
 export interface ApiTournee {

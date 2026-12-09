@@ -135,6 +135,11 @@
                 <td>
                   <div class="col-main">{{ order.tarif }} DH</div>
                   <small class="muted">{{ order.modePaiement || 'COD' }}</small>
+                  @if (auth.user()?.role === 'ADMIN' && order.statut === 'LIVREE' && order.modePaiement === 'VIREMENT' && order.statutPaiement !== 'PAYE') {
+                    <button type="button" class="btn-assign" (click)="confirmBankTransfer(order)">
+                      Confirmer le virement
+                    </button>
+                  }
                 </td>
                 <td>
                   <span class="status-badge" [attr.data-status]="order.statut">
@@ -171,6 +176,12 @@
                     <mat-icon>history</mat-icon>
                     <span>{{ activeHistoryOrderId() === order.id ? 'Masquer' : 'Voir' }}</span>
                   </button>
+                  @if (order.statut === 'LIVREE') {
+                    <button type="button" class="btn-history" (click)="toggleProof(order.id)">
+                      <mat-icon>verified</mat-icon>
+                      <span>{{ activeProofOrderId() === order.id ? 'Masquer preuve' : 'Preuve' }}</span>
+                    </button>
+                  }
                 </td>
               </tr>
               @if (activeHistoryOrderId() === order.id) {
@@ -191,6 +202,22 @@
                             <span class="muted">{{ h.commentaire || 'Mise à jour statut' }}</span>
                           </div>
                         }
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+              @if (activeProofOrderId() === order.id) {
+                <tr class="proof-row">
+                  <td colspan="7">
+                    @if (proofLoadingOrderId() === order.id) {
+                      <span class="muted">Chargement de la preuve…</span>
+                    } @else if (proofError()) {
+                      <span class="muted">{{ proofError() }}</span>
+                    } @else if (proofFiles()[order.id]; as proof) {
+                      <div class="proof-preview">
+                        <figure><img [src]="proof.photo" alt="Photo de remise" /><figcaption>Photo de remise</figcaption></figure>
+                        <figure><img [src]="proof.signature" alt="Signature du destinataire" /><figcaption>Signature du destinataire</figcaption></figure>
                       </div>
                     }
                   </td>

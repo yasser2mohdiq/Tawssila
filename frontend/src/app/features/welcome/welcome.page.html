@@ -1,0 +1,48 @@
+<main class="welcome-page">
+  <header class="brand">
+    <a class="brand-home" routerLink="/" aria-label="Tawssila, accueil">
+      <span class="brand-mark"><mat-icon>local_shipping</mat-icon></span>
+      <span>Tawssila</span>
+    </a>
+    <a class="login-link" routerLink="/login">Déjà un compte ? <strong>Se connecter</strong></a>
+  </header>
+
+  <section class="welcome-content" aria-labelledby="welcome-title">
+    <p class="eyebrow">VOTRE ESPACE DE LIVRAISON</p>
+    <h1 id="welcome-title">Bienvenue chez Tawssila</h1>
+    <p class="subtitle">Choisissez votre espace pour continuer.</p>
+
+    <div class="space-grid">
+      <button class="space-card" type="button" (click)="continueAs('CLIENT')">
+        <span class="card-icon client-icon"><mat-icon>person_outline</mat-icon></span>
+        <span class="card-copy">
+          <strong>Espace Client</strong>
+          <span>Envoyez vos colis et suivez vos livraisons en toute simplicité.</span>
+        </span>
+        <span class="card-action">
+          Continuer en tant que client
+          <mat-icon>arrow_forward</mat-icon>
+        </span>
+      </button>
+
+      <button class="space-card" type="button" (click)="continueAs('LIVREUR')">
+        <span class="card-icon driver-icon"><mat-icon>local_shipping</mat-icon></span>
+        <span class="card-copy">
+          <strong>Espace Livreur</strong>
+          <span>Gérez vos tournées et effectuez vos livraisons.</span>
+        </span>
+        <span class="card-action">
+          Continuer en tant que livreur
+          <mat-icon>arrow_forward</mat-icon>
+        </span>
+      </button>
+    </div>
+
+    <a class="tracking-link" routerLink="/tracking">
+      <mat-icon>qr_code_scanner</mat-icon>
+      <span>Suivre un colis</span>
+    </a>
+  </section>
+
+  <footer class="welcome-footer">Une livraison simple, fiable et proche de vous.</footer>
+</main>

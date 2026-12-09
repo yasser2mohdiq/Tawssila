@@ -1,0 +1,89 @@
+<main class="page">
+  <header>
+    <p class="eyebrow">MON ESPACE</p>
+    <h1>Mon profil</h1>
+    <p class="muted">Vos informations et documents livreur.</p>
+  </header>
+  <section class="card identity">
+    <div class="avatar" aria-hidden="true">
+      {{ (user()?.nom ?? 'L').slice(0, 1).toUpperCase() }}
+    </div>
+    <div>
+      <h2>{{ user()?.nom ?? 'Livreur' }}</h2>
+      <p>{{ user()?.email ?? 'Adresse e-mail non renseignée' }}</p>
+      <span class="role">Livreur</span>
+    </div>
+  </section>
+  <button class="logout" type="button" (click)="logout()">
+    <mat-icon>logout</mat-icon>
+    Se déconnecter
+  </button>
+  <section class="card">
+    <h2>Informations personnelles</h2>
+    <dl>
+      <div>
+        <dt>Nom complet</dt>
+        <dd>{{ user()?.nom ?? 'Non renseigné' }}</dd>
+      </div>
+      <div>
+        <dt>E-mail</dt>
+        <dd>{{ user()?.email ?? 'Non renseigné' }}</dd>
+      </div>
+      <div>
+        <dt>Téléphone</dt>
+        <dd>Non communiqué par le profil de connexion</dd>
+      </div>
+      <div>
+        <dt>Véhicule et zone</dt>
+        <dd>Ces informations ne sont pas disponibles sur l’API du profil livreur.</dd>
+      </div>
+    </dl>
+  </section>
+  <section class="card">
+    <div class="section-head">
+      <h2>Mes statistiques</h2>
+      <mat-icon>insights</mat-icon>
+    </div>
+    @if (stats(); as summary) {
+      <div class="metrics">
+        <div>
+          <strong>{{ summary.totalLivraisons }}</strong><span>Livraisons terminées</span>
+        </div>
+        <div>
+          <strong>{{ summary.totalEchecs }}</strong><span>Échecs</span>
+        </div>
+        <div>
+          <strong>{{ summary.tauxReussite }}%</strong><span>Taux de réussite</span>
+        </div>
+      </div>
+    } @else {
+      <p class="muted">Statistiques indisponibles pour le moment.</p>
+    }
+  </section>
+  <section class="card">
+    <div class="section-head">
+      <h2>Documents</h2>
+      <mat-icon>folder_open</mat-icon>
+    </div>
+    @if (documentsUnavailable()) {
+      <p class="muted">Impossible de charger vos documents.</p>
+    } @else if (documents().length === 0) {
+      <p class="muted">Aucun document enregistré.</p>
+    } @else {
+      <ul class="documents">
+        @for (doc of documents(); track doc.id) {
+          <li>
+            <mat-icon>description</mat-icon
+            ><span
+              ><strong>{{ doc.type }}</strong
+              ><small>{{ doc.nomFichier }} · {{ doc.uploadedAt | date: 'dd/MM/yyyy' }}</small></span
+            >
+          </li>
+        }
+      </ul>
+    }
+    <p class="footnote">
+      La consultation et le dépôt de documents ne sont pas disponibles sur cette page.
+    </p>
+  </section>
+</main>
