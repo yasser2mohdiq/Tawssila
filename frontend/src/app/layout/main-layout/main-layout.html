@@ -1,4 +1,4 @@
-<div class="app-shell">
+<div class="app-shell" [class.is-driver]="isDriver()">
   @if (drawerOpen()) {
     <div class="sidebar-backdrop" (click)="closeDrawer()" aria-hidden="true"></div>
   }
@@ -11,4 +11,7 @@
       <router-outlet />
     </main>
   </div>
+  @if (isDriver()) {
+    <app-bottom-tab-bar />
+  }
 </div>

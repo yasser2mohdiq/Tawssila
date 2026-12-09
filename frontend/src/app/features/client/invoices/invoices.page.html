@@ -1,0 +1,18 @@
+<main class="invoices-page">
+  <header class="page-heading"><div><span class="eyebrow">ESPACE CLIENT</span><h1>Mes factures</h1><p>Factures émises pour vos commandes livrées.</p></div><span class="count">{{ invoices().length }} facture{{ invoices().length > 1 ? 's' : '' }}</span></header>
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+
+  <section class="panel">
+    @if (loading()) {
+      <div class="empty-state">Chargement de vos factures…</div>
+    } @else if (invoices().length === 0) {
+      <div class="empty-state"><span aria-hidden="true">▤</span><strong>Aucune facture disponible</strong><p>Une facture sera créée après la livraison d’une commande.</p></div>
+    } @else {
+      <div class="table-wrap"><table><thead><tr><th>Référence</th><th>Commande</th><th>Date d’émission</th><th>Mode de paiement</th><th>Statut paiement</th><th>Montant</th><th></th></tr></thead><tbody>
+        @for (invoice of invoices(); track invoice.reference) {
+          <tr><td><strong>{{ invoice.reference }}</strong></td><td>#{{ invoice.commandeId }}</td><td>{{ invoice.date | date:'dd/MM/yyyy' }}</td><td>{{ invoice.modePaiement }}</td><td><span class="payment-status" [class.paid]="invoice.statutPaiement === 'PAYE'">{{ invoice.statutPaiement === 'PAYE' ? 'Payée' : 'Impayée' }}</span></td><td class="amount">{{ invoice.montant | number:'1.2-2' }} MAD</td><td><button class="pdf-button" type="button" (click)="download(invoice)" [disabled]="downloadingId() !== null"><span aria-hidden="true">↓</span> {{ downloadingId() === invoice.id ? 'Téléchargement…' : 'Télécharger PDF' }}</button></td></tr>
+        }
+      </tbody></table></div>
+    }
+  </section>
+</main>

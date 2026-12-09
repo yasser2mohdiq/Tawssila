@@ -1,6 +1,7 @@
 package com.tawssila.backend.controller;
 
 import com.tawssila.backend.dto.AuthResponse;
+import com.tawssila.backend.dto.ChangePasswordRequest;
 import com.tawssila.backend.dto.ForgotPasswordRequest;
 import com.tawssila.backend.dto.ForgotPasswordResponse;
 import com.tawssila.backend.dto.LoginRequest;
@@ -63,5 +64,14 @@ public class AuthController {
     @SecurityRequirement(name = "bearerAuth")
     public UserResponse me(Authentication authentication) {
         return authService.me(authentication.getName());
+    }
+
+    @PostMapping("/change-password")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<Void> changePassword(
+            Authentication authentication,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(authentication.getName(), request);
+        return ResponseEntity.noContent().build();
     }
 }

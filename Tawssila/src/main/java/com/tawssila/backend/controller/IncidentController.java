@@ -20,6 +20,14 @@ public class IncidentController {
 
     private final IncidentService incidentService;
 
+    @PostMapping("/api/client/commandes/{id}/incident")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IncidentResponse declarerParClient(Authentication authentication,
+                                              @PathVariable Long id,
+                                              @Valid @RequestBody IncidentRequest request) {
+        return incidentService.declarerParClient(authentication.getName(), id, request);
+    }
+
     @PostMapping("/api/livreur/commandes/{id}/incident")
     @ResponseStatus(HttpStatus.CREATED)
     public IncidentResponse declarer(Authentication authentication,

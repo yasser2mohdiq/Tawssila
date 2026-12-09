@@ -17,6 +17,7 @@ import com.tawssila.backend.exception.InvalidCommandeStateException;
 import com.tawssila.backend.exception.ResourceNotFoundException;
 import com.tawssila.backend.repository.ClientRepository;
 import com.tawssila.backend.repository.CommandeRepository;
+import com.tawssila.backend.repository.DeliveryProofRepository;
 import com.tawssila.backend.repository.HistoriqueStatutRepository;
 import com.tawssila.backend.repository.LivreurRepository;
 import com.tawssila.backend.repository.PaiementRepository;
@@ -33,16 +34,22 @@ import java.util.List;
 public class CommandeService {
 
     private final CommandeRepository commandeRepository;
+    private final DeliveryProofRepository deliveryProofRepository;
     private final ClientRepository clientRepository;
     private final LivreurRepository livreurRepository;
     private final ZoneRepository zoneRepository;
     private final HistoriqueStatutRepository historiqueStatutRepository;
     private final PaiementRepository paiementRepository;
     private final NotificationService notificationService;
+    private final FactureService factureService;
     private final StatsLivreurService statsLivreurService;
 
     @Transactional
     public CommandeResponse creer(String clientEmail, CreateCommandeRequest request) {
+        if (request.modePaiement() == ModePaiement.CARTE) {
+            throw new InvalidCommandeStateException(
+                    "Le paiement par carte n’est pas disponible tant qu’aucun prestataire n’est configuré");
+        }
         Client client = findClientByEmail(clientEmail);
         Zone zone = zoneRepository.findById(request.zoneId())
                 .orElseThrow(() -> new ResourceNotFoundException("Zone introuvable: " + request.zoneId()));
@@ -227,12 +234,21 @@ public class CommandeService {
             throw new InvalidCommandeStateException(
                     "La commande ne peut être livrée que depuis EN_COURS (actuel: " + commande.getStatut() + ")");
         }
+        if (!deliveryProofRepository.existsByCommandeId(commandeId)) {
+            throw new InvalidCommandeStateException(
+                    "Ajoutez la signature et la photo de remise avant de confirmer la livraison");
+        }
         commande.setStatut(StatutCommande.LIVREE);
         commande.setLivreeLe(Instant.now());
         commande.getLivreur().setDisponible(true);
         recordHistorique(commande, StatutCommande.LIVREE, "Colis livré");
-        marquerPaiementPaye(commande);
+        if (paiementRepository.findByCommandeId(commande.getId())
+                .map(paiement -> paiement.getMode() == ModePaiement.COD)
+                .orElse(false)) {
+            marquerPaiementPaye(commande);
+        }
         statsLivreurService.incrementerLivraison(commande.getLivreur());
+        factureService.creerSiAbsente(commande);
         notificationService.notifier(commande.getClient(), "COMMANDE_LIVREE",
                 "Votre commande #" + commande.getId() + " a été livrée");
         notificationService.notifierAdminsEtDispatchers(
@@ -320,6 +336,27 @@ public class CommandeService {
             p.setStatut(p.getStatut() == StatutPaiement.PAYE ? StatutPaiement.REMBOURSE : StatutPaiement.ANNULE);
             paiementRepository.save(p);
         });
+    }
+
+    @Transactional
+    public CommandeResponse confirmerVirement(Long commandeId) {
+        Commande commande = findCommande(commandeId);
+        if (commande.getStatut() != StatutCommande.LIVREE) {
+            throw new InvalidCommandeStateException("Le virement ne peut être confirmé qu’après la livraison");
+        }
+        Paiement paiement = paiementRepository.findByCommandeId(commandeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Paiement introuvable"));
+        if (paiement.getMode() != ModePaiement.VIREMENT) {
+            throw new InvalidCommandeStateException("Cette commande n’est pas payée par virement");
+        }
+        if (paiement.getStatut() != StatutPaiement.PAYE) {
+            paiement.setStatut(StatutPaiement.PAYE);
+            paiement.setPayeLe(Instant.now());
+            paiementRepository.save(paiement);
+            notificationService.notifier(commande.getClient(), "PAIEMENT_CONFIRME",
+                    "Le virement de la commande #" + commandeId + " a été confirmé.");
+        }
+        return toResponse(commande);
     }
 
     private Commande findCommandePourLivreur(String livreurEmail, Long commandeId) {

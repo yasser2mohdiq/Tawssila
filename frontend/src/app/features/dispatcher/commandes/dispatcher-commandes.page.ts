@@ -5,6 +5,7 @@ import {
   computed,
   DestroyRef,
   inject,
+  OnDestroy,
   OnInit,
   signal,
 } from '@angular/core';
@@ -12,7 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { timer } from 'rxjs';
+import { forkJoin, timer } from 'rxjs';
 import {
   ApiCommande,
   ApiCommandeStatus,
@@ -20,6 +21,7 @@ import {
   ApiLivreur,
 } from '../../../core/models/backend';
 import { WorkspaceApi } from '../../../core/services/workspace-api';
+import { Auth } from '../../../core/services/auth';
 import { KpiCardComponent } from '../../../shared/components/kpi-card/kpi-card';
 
 type StatusFilter = 'ALL' | ApiCommandeStatus;
@@ -32,10 +34,11 @@ type StatusFilter = 'ALL' | ApiCommandeStatus;
   styleUrl: './dispatcher-commandes.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DispatcherCommandesPage implements OnInit {
+export class DispatcherCommandesPage implements OnDestroy, OnInit {
   private readonly api = inject(WorkspaceApi);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(Auth);
 
   readonly isColisView = signal(false);
   readonly orders = signal<ApiCommande[]>([]);
@@ -51,6 +54,11 @@ export class DispatcherCommandesPage implements OnInit {
   readonly activeHistoryOrderId = signal<number | null>(null);
   readonly historyItems = signal<ApiHistorique[]>([]);
   readonly loadingHistory = signal(false);
+  readonly activeProofOrderId = signal<number | null>(null);
+  readonly proofFiles = signal<Record<number, { photo: string; signature: string }>>({});
+  readonly proofLoadingOrderId = signal<number | null>(null);
+  readonly proofError = signal('');
+  private proofRequestVersion = 0;
 
   readonly totalCount = computed(() => this.orders().length);
   readonly createdCount = computed(() => this.orders().filter((o) => o.statut === 'CREEE').length);
@@ -88,6 +96,13 @@ export class DispatcherCommandesPage implements OnInit {
     timer(15000, 15000)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.load(false));
+  }
+
+  ngOnDestroy(): void {
+    for (const files of Object.values(this.proofFiles())) {
+      URL.revokeObjectURL(files.photo);
+      URL.revokeObjectURL(files.signature);
+    }
   }
 
   load(showSpinner = true): void {
@@ -138,6 +153,67 @@ export class DispatcherCommandesPage implements OnInit {
       },
       error: (err: { error?: { message?: string } }) => {
         this.error.set(err.error?.message ?? "Impossible d'assigner cette commande.");
+      },
+    });
+  }
+
+  confirmBankTransfer(order: ApiCommande): void {
+    this.error.set('');
+    this.message.set('');
+    this.api.confirmBankTransfer(order.id).subscribe({
+      next: (updated) => {
+        this.orders.update((list) => list.map((item) => (item.id === updated.id ? updated : item)));
+        this.message.set(`Virement de la commande #${updated.id} confirmé.`);
+      },
+      error: (problem: { error?: { message?: string } }) => {
+        this.error.set(problem.error?.message ?? 'Impossible de confirmer ce virement.');
+      },
+    });
+  }
+
+  toggleProof(orderId: number): void {
+    if (this.activeProofOrderId() === orderId) {
+      this.activeProofOrderId.set(null);
+      this.proofRequestVersion++;
+      this.proofLoadingOrderId.set(null);
+      return;
+    }
+    const requestVersion = ++this.proofRequestVersion;
+    this.activeProofOrderId.set(orderId);
+    this.proofError.set('');
+    this.proofLoadingOrderId.set(null);
+    if (this.proofFiles()[orderId]) return;
+
+    this.proofLoadingOrderId.set(orderId);
+    this.api.dispatcherDeliveryProof(orderId).subscribe({
+      next: () => {
+        if (requestVersion !== this.proofRequestVersion) return;
+        forkJoin({
+          photo: this.api.dispatcherDeliveryProofFile(orderId, 'photo'),
+          signature: this.api.dispatcherDeliveryProofFile(orderId, 'signature'),
+        }).subscribe({
+          next: ({ photo, signature }) => {
+            if (requestVersion !== this.proofRequestVersion) return;
+            this.proofFiles.update((files) => ({
+              ...files,
+              [orderId]: {
+                photo: URL.createObjectURL(photo),
+                signature: URL.createObjectURL(signature),
+              },
+            }));
+            this.proofLoadingOrderId.set(null);
+          },
+          error: () => {
+            if (requestVersion !== this.proofRequestVersion) return;
+            this.proofError.set('Impossible de charger les fichiers de preuve.');
+            this.proofLoadingOrderId.set(null);
+          },
+        });
+      },
+      error: () => {
+        if (requestVersion !== this.proofRequestVersion) return;
+        this.proofError.set('Aucune preuve de livraison disponible pour cette commande.');
+        this.proofLoadingOrderId.set(null);
       },
     });
   }

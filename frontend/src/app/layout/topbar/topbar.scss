@@ -59,6 +59,38 @@
   align-items: center;
 }
 
+.tracking-search-wrapper {
+  position: relative;
+  flex: 1;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+}
+
+.tracking-search-wrapper .search-input {
+  padding-right: 42px;
+}
+
+.tracking-search-btn {
+  position: absolute;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: var(--primary, #1e3a8a);
+  color: #fff;
+  cursor: pointer;
+}
+
+.tracking-search-btn mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
 .search-icon {
   position: absolute;
   left: 14px;
@@ -325,6 +357,12 @@
     gap: 12px;
   }
 
+  @media (max-width: 1023px) {
+    :host-context(.is-driver) .burger-btn {
+      display: none;
+    }
+  }
+
   .burger-btn {
     display: grid;
   }
@@ -347,7 +385,26 @@
 }
 
 @media (max-width: 640px) {
-  .search-wrapper {
+  .search-wrapper:not(.tracking-search-wrapper) {
     display: none;
+  }
+
+  .topbar:has(.tracking-search-wrapper) {
+    height: auto;
+    min-height: 72px;
+    padding-block: 10px;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .tracking-search-wrapper {
+    order: 3;
+    flex: 0 0 100%;
+    max-width: none;
+  }
+
+  .topbar-right {
+    margin-left: auto;
+    gap: 8px;
   }
 }

@@ -1,8 +1,8 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, delay, map, tap } from 'rxjs';
+import { Observable, of, delay, map, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthResponse, User, UserRole } from '../models/user';
+import { AuthResponse, BackendUser, User, UserRole } from '../models/user';
 
 @Injectable({ providedIn: 'root' })
 export class Auth {
@@ -42,6 +42,34 @@ export class Auth {
       delay(450),
       tap((value) => this.saveUser(value)),
     );
+  }
+
+  me(): Observable<BackendUser> {
+    if (!environment.USE_MOCK) {
+      return this.http.get<BackendUser>(`${environment.apiUrl}/auth/me`);
+    }
+    const user = this.user();
+    return user
+      ? of({
+          id: user.id ?? 0,
+          email: user.email,
+          nom: user.nom,
+          telephone: null,
+          role: user.role,
+          actif: true,
+          emailVerifie: false,
+        })
+      : throwError(() => new Error('Aucun utilisateur connecté.'));
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    if (!environment.USE_MOCK) {
+      return this.http.post<void>(`${environment.apiUrl}/auth/change-password`, {
+        motDePasseActuel: currentPassword,
+        nouveauMotDePasse: newPassword,
+      });
+    }
+    return of(void 0).pipe(delay(450));
   }
 
   register(input: {
@@ -91,12 +119,11 @@ export class Auth {
       );
   }
 
-  forgotPassword(email: string): Observable<{ message?: string; token?: string }> {
+  forgotPassword(email: string): Observable<{ message?: string }> {
     if (!environment.USE_MOCK) {
-      return this.http.post<{ message?: string; token?: string }>(
-        `${environment.apiUrl}/auth/forgot-password`,
-        { email },
-      );
+      return this.http.post<{ message?: string }>(`${environment.apiUrl}/auth/forgot-password`, {
+        email,
+      });
     }
     return of({ message: 'E-mail envoyé.' }).pipe(delay(450));
   }
@@ -119,8 +146,8 @@ export class Auth {
     return role === 'ADMIN' || role === 'DISPATCHER'
       ? '/dashboard'
       : role === 'LIVREUR'
-        ? '/driver/my-tours'
-        : '/client/orders';
+        ? '/livreur/tournee'
+        : '/client/dashboard';
   }
 
   private toUser(response: AuthResponse): User {

@@ -1,0 +1,86 @@
+<main class="client-page">
+  <header class="welcome">
+    <div>
+      <span class="eyebrow">ESPACE CLIENT</span>
+      <h1>Bonjour, bienvenue chez Tawssila</h1>
+      <p>Retrouvez vos envois et suivez leur progression en un coup d’œil.</p>
+    </div>
+    <a class="primary-button" routerLink="/client/commandes/nouvelle"><span aria-hidden="true">＋</span> Nouvel envoi</a>
+  </header>
+
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+
+  <section class="kpis" aria-label="Résumé de votre activité">
+    <article class="kpi"><span class="kpi-icon blue" aria-hidden="true">▣</span><div><span>Colis en cours</span><strong>{{ active() }}</strong></div></article>
+    <article class="kpi"><span class="kpi-icon green" aria-hidden="true">✓</span><div><span>Livrés ce mois</span><strong>{{ delivered() }}</strong></div></article>
+    <article class="kpi"><span class="kpi-icon orange" aria-hidden="true">◷</span><div><span>En attente</span><strong>{{ pending() }}</strong></div></article>
+    <article class="kpi"><span class="kpi-icon blue" aria-hidden="true">DH</span><div><span>Total dépensé (MAD)</span><strong>{{ totalSpent() | number:'1.0-2' }} MAD</strong></div></article>
+  </section>
+
+  <section class="content-grid">
+    <div class="panel parcels-panel">
+      <header class="section-heading">
+        <div><h2>Vos colis en cours</h2><p>Suivez les dernières étapes de vos livraisons.</p></div>
+        <a routerLink="/client/colis">Voir tous les colis <span aria-hidden="true">→</span></a>
+      </header>
+
+      @if (loading()) {
+        <p class="empty-state">Chargement de vos colis…</p>
+      } @else if (inProgress().length === 0) {
+        <div class="empty-state"><span aria-hidden="true">📦</span><strong>Aucun colis en cours</strong><p>Créez un envoi pour le retrouver ici.</p><a routerLink="/client/commandes/nouvelle">Créer un envoi</a></div>
+      } @else {
+        <div class="parcel-list">
+          @for (order of inProgress(); track order.id) {
+            <article class="parcel-card">
+              <div class="parcel-top">
+                <div><span class="tracking-label">SUIVI {{ order.trackingNumber || 'EN ATTRIBUTION' }}</span><strong>Commande #{{ order.id }}</strong></div>
+                <app-status-chip [status]="portal.toStatut(order.statut)" />
+              </div>
+              <div class="route">
+                <span class="route-dot start"></span><span class="route-address">{{ order.adresseDepart }}</span>
+                <span class="route-line"></span>
+                <span class="route-dot end"></span><span class="route-address">{{ order.adresseArrivee }}</span>
+              </div>
+              <ol class="progress" aria-label="Progression de la livraison">
+                @for (step of ['En attente', 'Confirmé', 'Pris en charge', 'En transit', 'En cours de livraison', 'Livré']; track $index) {
+                  <li [class.done]="completed(order, $index)" [class.current]="progressIndex(order.statut) === $index">
+                    <span class="progress-dot"></span><span>{{ step }}</span>
+                  </li>
+                }
+              </ol>
+              <footer><span>Créé le {{ order.creeLe | date:'dd/MM/yyyy' }}</span><a [routerLink]="['/client/colis', order.id]">Détails <span aria-hidden="true">→</span></a></footer>
+            </article>
+          }
+        </div>
+      }
+    </div>
+
+    <aside class="panel live-panel">
+      <header class="section-heading"><div><h2>Suivi en direct</h2><p>État de vos livraisons actives</p></div><span class="live-dot" aria-label="Actualisé"></span></header>
+      @if (inProgress().length > 0) {
+        @if (trackingOrder()) {
+          <div class="map-preview">
+            <div #liveMap class="leaflet-map" aria-label="Position GPS du livreur sur la carte"></div>
+            @if (!liveLocation()) {
+              <div class="map-location-empty">
+                {{ locationLoading() ? 'Recherche de la position…' : 'Le livreur doit activer le partage GPS.' }}
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="map-location-empty waiting">
+            Le suivi GPS sera disponible dès le démarrage de la livraison.
+          </div>
+        }
+        <div class="live-items">
+          @for (order of inProgress(); track order.id) {
+            <a [routerLink]="['/client/colis', order.id]"><span><strong>Commande #{{ order.id }}</strong><small>{{ order.livreurNom || 'Livreur en cours d’affectation' }}</small></span><app-status-chip [status]="portal.toStatut(order.statut)" /></a>
+          }
+        </div>
+        @if (locationError()) { <p class="notice error" role="alert">{{ locationError() }}</p> }
+      } @else {
+        <div class="empty-state compact"><span aria-hidden="true">🧭</span><strong>Rien à suivre pour le moment</strong><p>Vos livraisons actives apparaîtront ici.</p></div>
+      }
+    </aside>
+  </section>
+</main>

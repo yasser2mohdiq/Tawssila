@@ -2,12 +2,15 @@ package com.tawssila.backend.service;
 
 import com.tawssila.backend.dto.NotificationResponse;
 import com.tawssila.backend.entity.Notification;
+import com.tawssila.backend.entity.PlatformSettings;
 import com.tawssila.backend.entity.Utilisateur;
 import com.tawssila.backend.enums.RoleNom;
 import com.tawssila.backend.exception.ResourceNotFoundException;
 import com.tawssila.backend.repository.NotificationRepository;
+import com.tawssila.backend.repository.PlatformSettingsRepository;
 import com.tawssila.backend.repository.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,17 +22,24 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final PlatformSettingsRepository platformSettingsRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public void notifier(Utilisateur utilisateur, String type, String message) {
-        if (utilisateur == null) {
-            return;
+        boolean notificationsEnabled = platformSettingsRepository.findById(1L)
+                .map(PlatformSettings::isInAppNotificationsEnabled)
+                .orElse(true);
+        if (utilisateur == null) return;
+        if (notificationsEnabled) {
+            Notification n = new Notification();
+            n.setUtilisateur(utilisateur);
+            n.setType(type);
+            n.setMessage(message);
+            notificationRepository.save(n);
         }
-        Notification n = new Notification();
-        n.setUtilisateur(utilisateur);
-        n.setType(type);
-        n.setMessage(message);
-        notificationRepository.save(n);
+        eventPublisher.publishEvent(new NotificationDeliveryEvent(
+                utilisateur.getEmail(), utilisateur.getTelephone(), type, message));
     }
 
     @Transactional

@@ -48,6 +48,8 @@ export class TopbarComponent implements OnInit {
   readonly searchQuery = this.dashboardService.searchQuery;
   readonly notificationsOpen = signal(false);
   readonly notifications = signal<ApiNotification[]>([]);
+  readonly notificationError = signal('');
+  readonly trackingQuery = signal('');
 
   readonly unreadCount = computed(() =>
     this.notifications().filter((n) => !n.lue).length,
@@ -56,6 +58,11 @@ export class TopbarComponent implements OnInit {
   readonly isAdminOrDispatcher = computed(() => {
     const role = this.auth.user()?.role;
     return role === 'ADMIN' || role === 'DISPATCHER';
+  });
+
+  readonly isClientOrDriver = computed(() => {
+    const role = this.auth.user()?.role;
+    return role === 'CLIENT' || role === 'LIVREUR';
   });
 
   readonly userName = computed(() => this.auth.user()?.nom ?? 'Utilisateur');
@@ -90,10 +97,9 @@ export class TopbarComponent implements OnInit {
       next: (list) => {
         this.notifications.set(list);
         this.dashboardService.unreadNotifications.set(list.filter((n) => !n.lue).length);
+        this.notificationError.set('');
       },
-      error: () => {
-        // Keep current list on transient error
-      },
+      error: () => this.notificationError.set('Impossible de charger les notifications.'),
     });
   }
 
@@ -108,23 +114,22 @@ export class TopbarComponent implements OnInit {
     if (notif.lue) {
       return;
     }
+    this.notificationError.set('');
     this.api.markNotificationRead(notif.id).subscribe({
       next: (updated) =>
         this.notifications.update((list) => list.map((n) => (n.id === updated.id ? updated : n))),
-      error: () =>
-        this.notifications.update((list) =>
-          list.map((n) => (n.id === notif.id ? { ...n, lue: true } : n)),
-        ),
+      error: () => this.notificationError.set('Impossible d’enregistrer la lecture. Réessayez.'),
     });
   }
 
   markAllRead(): void {
+    this.notificationError.set('');
     this.api.markAllNotificationsRead().subscribe({
       next: () => {
         this.notifications.update((list) => list.map((n) => ({ ...n, lue: true })));
         this.dashboardService.unreadNotifications.set(0);
       },
-      error: () => this.dashboardService.unreadNotifications.set(0),
+      error: () => this.notificationError.set('Impossible d’enregistrer cette action. Réessayez.'),
     });
   }
 
@@ -135,6 +140,20 @@ export class TopbarComponent implements OnInit {
 
   clearSearch(): void {
     this.dashboardService.setSearchQuery('');
+  }
+
+  submitTracking(): void {
+    const trackingNumber = this.trackingQuery().trim();
+    if (trackingNumber) {
+      void this.router.navigate(['/suivi', trackingNumber]);
+    }
+  }
+
+  onTrackingInput(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLInputElement) {
+      this.trackingQuery.set(target.value);
+    }
   }
 
   logout(): void {

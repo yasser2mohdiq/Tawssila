@@ -169,6 +169,21 @@
     }
   }
 
+  @media (max-width: 1023px) {
+    :host-context(.is-driver) .sidebar {
+      transform: translateX(-100%);
+      box-shadow: 8px 0 28px rgba(15, 23, 42, 0.28);
+    }
+
+    :host-context(.is-driver) .sidebar.is-open {
+      transform: translateX(0);
+    }
+
+    :host-context(.is-driver) .close-btn {
+      display: grid;
+    }
+  }
+
   .close-btn {
     display: grid;
   }

@@ -1,0 +1,139 @@
+<main class="detail-page">
+  <a class="back-link" routerLink="/client/colis">← Retour à mes colis</a>
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+  @if (loading()) {
+    <section class="panel loading">Chargement des détails…</section>
+  } @else if (order(); as parcel) {
+    <header class="page-heading"><div><span class="eyebrow">DÉTAILS DU COLIS</span><h1>Commande #{{ parcel.id }}</h1><p>Créée le {{ parcel.creeLe | date:'dd/MM/yyyy à HH:mm' }}</p></div><app-status-chip [status]="portal.toStatut(parcel.statut)" /></header>
+
+    <section class="detail-grid">
+      <div class="main-column">
+        <article class="panel summary">
+          <div class="summary-head"><div><span class="field-label">NUMÉRO DE SUIVI</span><strong>{{ parcel.trackingNumber || 'En cours d’attribution' }}</strong></div>@if (parcel.trackingNumber) { <a [routerLink]="['/suivi', parcel.trackingNumber]">Suivi public ↗</a> }</div>
+          <div class="route"><div><span class="route-marker start"></span><section><span>COLLECTE</span><strong>{{ parcel.adresseDepart }}</strong></section></div><div class="route-line"></div><div><span class="route-marker end"></span><section><span>DESTINATION</span><strong>{{ parcel.adresseArrivee }}</strong></section></div></div>
+          <div class="facts"><div><span>Zone</span><strong>{{ parcel.zoneNom }}</strong></div><div><span>Montant</span><strong>{{ parcel.tarif | number:'1.2-2' }} DH</strong></div><div><span>Paiement</span><strong>{{ parcel.modePaiement || 'COD' }}</strong></div><div><span>Livreur</span><strong>{{ parcel.livreurNom || 'À affecter' }}</strong></div></div>
+          @if (parcel.description) { <p class="description"><span>Description</span>{{ parcel.description }}</p> }
+          @if (canCancel(parcel)) { <button type="button" class="danger-button" [disabled]="cancelling()" (click)="cancel()">{{ cancelling() ? 'Annulation…' : 'Annuler cette commande' }}</button> }
+        </article>
+
+        @if (parcel.statut === 'LIVREE') {
+          <article class="panel proof-panel">
+            <header><div><h2>Preuve de livraison</h2><p>Signature du destinataire et photo de remise.</p></div></header>
+            @if (proofLoading()) {
+              <p role="status">Chargement de la preuve…</p>
+            } @else if (proofPhotoUrl() && proofSignatureUrl()) {
+              <div class="proof-images">
+                <figure><img [src]="proofPhotoUrl()" alt="Photo de remise du colis" /><figcaption>Photo de remise</figcaption></figure>
+                <figure><img [src]="proofSignatureUrl()" alt="Signature du destinataire" /><figcaption>Signature du destinataire</figcaption></figure>
+              </div>
+            } @else {
+              <p class="notice">{{ proofError() }}</p>
+            }
+          </article>
+
+          <article class="panel review-panel">
+            <header>
+              <div>
+                <h2>Votre avis sur la livraison</h2>
+                <p>Votre retour nous aide à améliorer le service.</p>
+              </div>
+              <span aria-hidden="true">★</span>
+            </header>
+            @if (reviewLoading()) {
+              <p role="status">Vérification de votre avis…</p>
+            } @else if (reviewError()) {
+              <p class="notice error" role="alert">{{ reviewError() }}</p>
+            } @else if (review(); as savedReview) {
+              <div class="saved-review">
+                <div class="rating-display" [attr.aria-label]="'Note : ' + savedReview.note + ' sur 5'">
+                  @for (star of ratings; track star) {
+                    <span [class.selected]="star <= savedReview.note">★</span>
+                  }
+                  <strong>{{ savedReview.note }} / 5</strong>
+                </div>
+                <p>{{ savedReview.commentaire || 'Aucun commentaire ajouté.' }}</p>
+                <small>Merci pour votre retour.</small>
+              </div>
+            } @else {
+              <form class="review-form" [formGroup]="reviewForm" (ngSubmit)="submitReview()">
+                <fieldset>
+                  <legend>Votre note</legend>
+                  <div class="rating-picker" role="group" aria-label="Choisir une note sur 5">
+                    @for (star of ratings; track star) {
+                      <button
+                        type="button"
+                        [class.selected]="reviewForm.controls.note.value >= star"
+                        [attr.aria-label]="'Noter ' + star + ' sur 5'"
+                        [attr.aria-pressed]="reviewForm.controls.note.value === star"
+                        (click)="selectRating(star)"
+                      >★</button>
+                    }
+                  </div>
+                  @if (reviewForm.controls.note.touched && reviewForm.controls.note.invalid) {
+                    <small class="validation-message">Choisissez une note de 1 à 5.</small>
+                  }
+                </fieldset>
+                <label for="review-comment">Commentaire <span>(facultatif)</span></label>
+                <textarea
+                  id="review-comment"
+                  formControlName="commentaire"
+                  rows="4"
+                  maxlength="1000"
+                  placeholder="Racontez-nous comment s’est passée la livraison…"
+                ></textarea>
+                <button class="submit-review" type="submit" [disabled]="savingReview()">
+                  {{ savingReview() ? 'Enregistrement…' : 'Envoyer mon avis' }}
+                </button>
+              </form>
+            }
+          </article>
+        }
+
+        @if (parcel.trackingNumber) {
+          <article class="panel timeline-panel">
+            <header>
+              <div>
+                <span class="eyebrow">SUIVI RAPIDE</span>
+              <h2>Votre QR code de suivi</h2>
+              <p>Scannez ce code pour ouvrir le suivi public de votre commande.</p>
+              </div>
+              <span aria-hidden="true">QR</span>
+            </header>
+            @if (qrDataUrl(); as qr) {
+              <img
+                [src]="qr"
+                alt="QR code pour suivre la commande"
+                width="200"
+                height="200"
+              />
+              <a
+                class="qr-download"
+                [href]="qr"
+                [download]="'tawssila-' + parcel.trackingNumber + '-suivi.svg'"
+              >
+                Télécharger le QR code
+              </a>
+            } @else if (qrError()) {
+              <p class="notice error" role="alert">{{ qrError() }}</p>
+            } @else {
+              <p class="qr-loading">Génération du QR code…</p>
+            }
+          </article>
+        }
+
+        <article class="panel timeline-panel"><header><div><h2>Suivi de la livraison</h2><p>Historique des étapes de votre colis.</p></div><span aria-hidden="true">◷</span></header><app-status-timeline [history]="history()" /></article>
+      </div>
+
+      <aside class="panel problem-panel">
+        <span class="problem-icon" aria-hidden="true">!</span><h2>Un problème avec votre colis ?</h2>
+        <p>Décrivez le problème pour préparer une déclaration.</p>
+        <form [formGroup]="problemForm" (ngSubmit)="declareProblem()">
+          <label>Type de problème<select formControlName="type">@for (type of incidentTypes; track type) { <option [value]="type">{{ typeLabel(type) }}</option> }</select></label>
+          <label>Description<textarea formControlName="description" rows="4" placeholder="Expliquez la situation (10 caractères minimum)…"></textarea>@if (problemForm.controls.description.touched && problemForm.controls.description.invalid) { <small>Veuillez saisir au moins 10 caractères.</small> }</label>
+          <button type="submit" [disabled]="savingProblem()">{{ savingProblem() ? 'Préparation…' : 'Déclarer un problème' }}</button>
+        </form>
+      </aside>
+    </section>
+  }
+</main>

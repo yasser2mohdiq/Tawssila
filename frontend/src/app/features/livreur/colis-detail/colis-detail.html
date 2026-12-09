@@ -1,0 +1,78 @@
+<main class="page">
+  <a class="back" routerLink="/livreur/tournee"><mat-icon>arrow_back</mat-icon> Ma tournée</a>
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  @if (message()) {
+    <p class="notice success" role="status">{{ message() }}</p>
+  }
+  @if (loading()) {
+    <section class="card">Chargement du colis…</section>
+  } @else if (order(); as colis) {
+    <section class="card">
+      <header class="card-head">
+        <div>
+          <p class="eyebrow">DÉTAIL DE LIVRAISON</p>
+          <h1>Commande #{{ colis.id }}</h1>
+          <p class="muted">{{ colis.trackingNumber || 'Référence de suivi indisponible' }}</p>
+        </div>
+        <app-status-chip [status]="asEntityStatus(colis.statut)" />
+      </header>
+      <div class="detail-grid">
+        <div>
+          <span class="label">Destinataire / client</span><strong>{{ colis.clientNom }}</strong
+          ><span class="muted">Les coordonnées téléphoniques ne sont pas disponibles.</span>
+        </div>
+        <div>
+          <span class="label">Adresse de livraison</span><strong>{{ colis.adresseArrivee }}</strong
+          ><a
+            class="secondary"
+            [href]="mapUrl(colis.adresseArrivee)"
+            target="_blank"
+            rel="noopener noreferrer"
+            ><mat-icon>near_me</mat-icon> Ouvrir dans Maps</a
+          >
+        </div>
+        <div>
+          <span class="label">Point de collecte</span><strong>{{ colis.adresseDepart }}</strong>
+        </div>
+        <div>
+          <span class="label">Zone et tarif</span
+          ><strong>{{ colis.zoneNom }} · {{ colis.tarif }} DH</strong>
+        </div>
+        <div>
+          <span class="label">Paiement</span
+          ><strong
+            >{{ colis.modePaiement ?? 'Non renseigné' }} ·
+            {{ colis.statutPaiement ?? 'Statut inconnu' }}</strong
+          >
+        </div>
+        <div>
+          <span class="label">Description</span
+          ><strong>{{ colis.description || 'Aucune précision fournie.' }}</strong>
+        </div>
+      </div>
+      <section class="timeline-section">
+        <h2>Historique du colis</h2>
+        <app-status-timeline [history]="history()" />
+      </section>
+      <div class="actions">
+        @if (colis.statut === 'ASSIGNEE') {
+          <button class="primary" type="button" (click)="action('start')" [disabled]="busy()">
+            <mat-icon>play_arrow</mat-icon>Démarrer la livraison
+          </button>
+        }
+        @if (colis.statut === 'EN_COURS') {
+          <a class="primary" [routerLink]="['/livreur/colis', colis.id, 'confirmation']"
+            ><mat-icon>draw</mat-icon>Confirmer la livraison</a
+          >
+        }
+        @if (colis.statut === 'ASSIGNEE' || colis.statut === 'EN_COURS') {
+          <a class="secondary" [routerLink]="['/livreur/colis', colis.id, 'incident']"
+            ><mat-icon>report_problem</mat-icon>Signaler un incident</a
+          >
+        }
+      </div>
+    </section>
+  }
+</main>

@@ -1,0 +1,153 @@
+<main class="settings-page">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">ADMINISTRATION</span>
+      <h1>Paramètres</h1>
+      <p>Configurez les informations générales, les alertes et la sécurité de la plateforme.</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  @if (message()) {
+    <p class="notice success" role="status">{{ message() }}</p>
+  }
+  @if (loading()) {
+    <section class="settings-card loading">Chargement des paramètres…</section>
+  } @else {
+    <section class="settings-card">
+      <header class="section-heading">
+        <div class="section-icon"><mat-icon aria-hidden="true">tune</mat-icon></div>
+        <div>
+          <h2>Informations générales</h2>
+          <p>Coordonnées de contact enregistrées pour la plateforme.</p>
+        </div>
+      </header>
+      <form [formGroup]="settingsForm" (ngSubmit)="saveSettings()">
+        <div class="form-grid">
+          <label>
+            Nom de la plateforme
+            <input formControlName="platformName" autocomplete="organization" />
+            @if (settingsForm.controls.platformName.touched && settingsForm.controls.platformName.invalid) {
+              <small>Le nom est obligatoire.</small>
+            }
+          </label>
+          <label>
+            E-mail de support
+            <input type="email" formControlName="supportEmail" autocomplete="email" />
+            @if (settingsForm.controls.supportEmail.touched && settingsForm.controls.supportEmail.invalid) {
+              <small>Saisissez une adresse e-mail valide.</small>
+            }
+          </label>
+          <label>
+            Téléphone de support
+            <input type="tel" formControlName="supportTelephone" autocomplete="tel" />
+          </label>
+          <label>
+            Devise
+            <input value="MAD · Dirham marocain" disabled />
+          </label>
+        </div>
+
+        <div class="legal-fields">
+          <div class="legal-heading">
+            <strong>Informations légales pour les factures</strong>
+            <p>Renseignez les informations officielles de l’entreprise avant de télécharger des factures PDF.</p>
+          </div>
+          <div class="form-grid">
+            <label>Raison sociale<input formControlName="legalName" autocomplete="organization" /></label>
+            <label>Adresse légale<input formControlName="legalAddress" autocomplete="street-address" /></label>
+            <label>ICE<input formControlName="ice" /></label>
+            <label>Identifiant fiscal<input formControlName="taxIdentifier" /></label>
+            <label>Registre de commerce<input formControlName="tradeRegister" /></label>
+            <label>Identifiant TVA (facultatif)<input formControlName="vatIdentifier" /></label>
+          </div>
+        </div>
+
+        <div class="notification-setting">
+          <div>
+            <strong>Notifications dans l’application</strong>
+            <p>Désactive la création des nouvelles alertes internes pour tous les comptes.</p>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" formControlName="inAppNotificationsEnabled" />
+            <span aria-hidden="true"></span>
+            <span class="sr-only">Activer les notifications dans l’application</span>
+          </label>
+        </div>
+
+        <button class="primary-button" type="submit" [disabled]="settingsSaving()">
+          {{ settingsSaving() ? 'Enregistrement…' : 'Enregistrer les paramètres' }}
+        </button>
+      </form>
+    </section>
+
+    <section class="settings-card">
+      <header class="section-heading">
+        <div class="section-icon orange"><mat-icon aria-hidden="true">map</mat-icon></div>
+        <div>
+          <h2>Zones et tarification</h2>
+          <p>La gestion des tarifs est disponible dans le module Zones.</p>
+        </div>
+      </header>
+      @if (zoneError()) {
+        <p class="notice error" role="alert">{{ zoneError() }}</p>
+      } @else if (zones().length) {
+        <ul class="zone-list">
+          @for (zone of zones(); track zone.id) {
+            <li>
+              <span>{{ zone.nom }}</span>
+              <strong>{{ zone.tarifBase | number:'1.2-2' }} MAD</strong>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty-note">Aucune zone tarifaire n’est configurée.</p>
+      }
+      <a class="secondary-link" routerLink="/zones">Gérer les zones et les tarifs <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="settings-card">
+      <header class="section-heading">
+        <div class="section-icon red"><mat-icon aria-hidden="true">security</mat-icon></div>
+        <div>
+          <h2>Sécurité du compte administrateur</h2>
+          <p>Connecté en tant que {{ auth.user()?.email || 'Administrateur' }}.</p>
+        </div>
+      </header>
+      @if (passwordError()) {
+        <p class="notice error" role="alert">{{ passwordError() }}</p>
+      }
+      @if (passwordMessage()) {
+        <p class="notice success" role="status">{{ passwordMessage() }}</p>
+      }
+      <form class="password-form" [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+        <label>
+          Mot de passe actuel
+          <input type="password" formControlName="currentPassword" autocomplete="current-password" />
+        </label>
+        <label>
+          Nouveau mot de passe
+          <input type="password" formControlName="newPassword" autocomplete="new-password" />
+          @if (passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.invalid) {
+            <small>Le nouveau mot de passe doit contenir de 8 à 72 caractères.</small>
+          }
+        </label>
+        <label>
+          Confirmer le nouveau mot de passe
+          <input type="password" formControlName="confirmation" autocomplete="new-password" />
+        </label>
+        <button class="secondary-button" type="submit" [disabled]="passwordSaving()">
+          {{ passwordSaving() ? 'Modification…' : 'Modifier le mot de passe' }}
+        </button>
+      </form>
+      <p class="security-note">Les sessions de renouvellement seront révoquées après le changement.</p>
+    </section>
+
+    <section class="quick-links" aria-label="Administration">
+      <a routerLink="/utilisateurs"><mat-icon aria-hidden="true">group</mat-icon> Gérer les utilisateurs</a>
+      <a routerLink="/vehicules"><mat-icon aria-hidden="true">directions_car</mat-icon> Gérer les véhicules</a>
+    </section>
+  }
+</main>

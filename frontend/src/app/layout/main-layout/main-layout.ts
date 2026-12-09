@@ -1,24 +1,30 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { SidebarComponent } from '../sidebar/sidebar';
 import { TopbarComponent } from '../topbar/topbar';
+import { Auth } from '../../core/services/auth';
+import { CourierLocation } from '../../core/services/courier-location';
+import { BottomTabBarComponent } from '../../shared/components/bottom-tab-bar/bottom-tab-bar';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, TopbarComponent],
+  imports: [RouterOutlet, SidebarComponent, TopbarComponent, BottomTabBarComponent],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MainLayoutComponent {
+export class MainLayoutComponent implements OnDestroy {
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly auth = inject(Auth);
+  private readonly courierLocation = inject(CourierLocation);
 
   readonly drawerOpen = signal(false);
   readonly pageTitle = signal('Dashboard');
+  readonly isDriver = computed(() => this.auth.user()?.role === 'LIVREUR');
 
   constructor() {
     this.updateTitle();
@@ -28,6 +34,10 @@ export class MainLayoutComponent {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.updateTitle());
+  }
+
+  ngOnDestroy(): void {
+    this.courierLocation.stop();
   }
 
   toggleDrawer(): void {

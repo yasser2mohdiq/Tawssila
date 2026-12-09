@@ -1,8 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { catchError, delay, map, Observable, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { ApiCommandeStatus, ApiTracking } from '../models/backend';
-import { Colis, HistoriqueStatut, Statut } from '../models/entities';
+import { ApiTracking } from '../models/backend';
+import { Colis, HistoriqueStatut, STATUT_META, Statut } from '../models/entities';
+import { apiCommandeStatusToStatut } from '../models/api-status';
 import { WorkspaceApi } from './workspace-api';
 
 const parcours: Statut[] = [
@@ -23,26 +24,6 @@ const statutsDemo: Statut[] = [
   'ECHEC_LIVRAISON',
   'ANNULE',
 ];
-const libelles: Record<Statut, string> = {
-  EN_ATTENTE: 'Colis créé',
-  CONFIRME: 'Colis confirmé',
-  PRIS_EN_CHARGE: 'Pris en charge',
-  EN_TRANSIT: 'En transit',
-  EN_COURS_DE_LIVRAISON: 'En cours de livraison',
-  LIVRE: 'Livré',
-  ECHEC_LIVRAISON: 'Échec de livraison',
-  RETOURNE: 'Retourné',
-  ANNULE: 'Annulé',
-};
-
-const apiToUiStatus: Record<ApiCommandeStatus, Statut> = {
-  CREEE: 'EN_ATTENTE',
-  ASSIGNEE: 'PRIS_EN_CHARGE',
-  EN_COURS: 'EN_COURS_DE_LIVRAISON',
-  LIVREE: 'LIVRE',
-  ANNULEE: 'ANNULE',
-};
-
 @Injectable({ providedIn: 'root' })
 export class Tracking {
   private readonly api = inject(WorkspaceApi);
@@ -88,16 +69,38 @@ export class Tracking {
   }
 
   labelFor(status: Statut): string {
-    return libelles[status];
+    return STATUT_META[status].label;
   }
 
-  private mapApiTracking(res: ApiTracking): Colis {
-    const mappedStatus = apiToUiStatus[res.statut] ?? 'EN_ATTENTE';
-    const history: HistoriqueStatut[] = (res.historique ?? []).map((h) => ({
-      statut: apiToUiStatus[h.statut] ?? 'EN_ATTENTE',
-      date: h.date,
-      commentaire: h.commentaire ?? libelles[apiToUiStatus[h.statut] ?? 'EN_ATTENTE'],
-    }));
+  private mapApiTracking(res: ApiTracking): Colis | null {
+    if (
+      !res ||
+      Array.isArray(res) ||
+      typeof res.trackingNumber !== 'string' ||
+      !res.trackingNumber ||
+      typeof res.zoneNom !== 'string' ||
+      typeof res.creeLe !== 'string'
+    ) {
+      return null;
+    }
+
+    const mappedStatus = apiCommandeStatusToStatut(res.statut);
+    if (!mappedStatus) return null;
+
+    const history: HistoriqueStatut[] = (Array.isArray(res.historique) ? res.historique : [])
+      .filter((entry) => entry && typeof entry.date === 'string' && typeof entry.statut === 'string')
+      .flatMap((entry) => {
+        const status = apiCommandeStatusToStatut(entry.statut);
+        return status
+          ? [
+              {
+                statut: status,
+                date: entry.date,
+                commentaire: entry.commentaire ?? STATUT_META[status].label,
+              },
+            ]
+          : [];
+      });
 
     return {
       id: res.trackingNumber,
@@ -143,7 +146,7 @@ export class Tracking {
       commentaire:
         statut === 'ECHEC_LIVRAISON'
           ? 'Le destinataire était absent. Une nouvelle tentative sera planifiée.'
-          : libelles[statut],
+          : STATUT_META[statut].label,
     }));
   }
 }

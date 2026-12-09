@@ -29,7 +29,9 @@ export class PublicTracking {
   readonly loading = signal(false);
   readonly searched = signal(false);
   readonly parcel = signal<Colis | null>(null);
-  readonly form = this.fb.nonNullable.group({ trackingNumber: ['', [Validators.required, Validators.pattern(/^TWS-2026-\d{4}$/i)]] });
+  readonly form = this.fb.nonNullable.group({
+    trackingNumber: ['', [Validators.required, Validators.pattern(/^(?:TWS-2026-\d{4}|TAW-[0-9A-F]{10})$/i)]],
+  });
   readonly history = computed(() => this.parcel()?.historiqueStatuts ?? []);
   readonly currentStatus = computed(() => this.parcel()?.statut ?? null);
   readonly terminalStatus = computed(() => ['ECHEC_LIVRAISON', 'RETOURNE', 'ANNULE'].includes(this.currentStatus() ?? ''));
@@ -64,7 +66,7 @@ export class PublicTracking {
   submit(): void {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const number = this.form.controls.trackingNumber.value.trim().toUpperCase();
-    void this.router.navigate(['/tracking', number]);
+    void this.router.navigate(['/suivi', number]);
   }
 
   normalizeTrackingNumber(event: Event): void {
@@ -80,7 +82,7 @@ export class PublicTracking {
     this.searched.set(false);
     this.parcel.set(null);
     this.form.controls.trackingNumber.setValue('');
-    void this.router.navigate(['/tracking']);
+    void this.router.navigate(['/suivi']);
   }
 
   labelFor(status: Statut): string { return this.tracking.labelFor(status); }

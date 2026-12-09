@@ -19,6 +19,8 @@ import com.tawssila.backend.repository.RoleRepository;
 import com.tawssila.backend.repository.UtilisateurRepository;
 import com.tawssila.backend.security.JwtService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -42,6 +44,10 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     private final NotificationService notificationService;
+    private final ApplicationEventPublisher eventPublisher;
+
+    @Value("${app.frontend-url:http://localhost:4200}")
+    private String frontendUrl;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -93,6 +99,22 @@ public class AuthService {
         Utilisateur utilisateur = utilisateurRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable"));
         return toUserResponse(utilisateur);
+    }
+
+    @Transactional
+    public void changePassword(String email, ChangePasswordRequest request) {
+        Utilisateur utilisateur = utilisateurRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable"));
+        if (!passwordEncoder.matches(request.motDePasseActuel(), utilisateur.getMotDePasse())) {
+            throw new InvalidRoleException("Le mot de passe actuel est incorrect");
+        }
+
+        utilisateur.setMotDePasse(passwordEncoder.encode(request.nouveauMotDePasse()));
+        utilisateurRepository.save(utilisateur);
+
+        var refreshTokens = refreshTokenRepository.findByUtilisateurId(utilisateur.getId());
+        refreshTokens.forEach(token -> token.setRevoked(true));
+        refreshTokenRepository.saveAll(refreshTokens);
     }
 
     @Transactional
@@ -156,26 +178,39 @@ public class AuthService {
 
     @Transactional
     public ForgotPasswordResponse forgotPassword(ForgotPasswordRequest request) {
+        String message = "Si le compte existe, un lien de réinitialisation a été envoyé";
         return utilisateurRepository.findByEmail(request.email())
                 .map(u -> {
+                    var activeTokens = passwordResetTokenRepository
+                            .findByUtilisateurIdAndUsedFalse(u.getId());
+                    activeTokens.forEach(token -> token.setUsed(true));
+                    passwordResetTokenRepository.saveAll(activeTokens);
+
                     PasswordResetToken t = new PasswordResetToken();
                     t.setUtilisateur(u);
                     t.setToken(UUID.randomUUID().toString().replace("-", ""));
                     t.setExpiresAt(Instant.now().plus(Duration.ofHours(1)));
                     passwordResetTokenRepository.save(t);
-                    return new ForgotPasswordResponse(
-                            "Si le compte existe, un lien de réinitialisation a été envoyé",
-                            t.getToken());
+                    String baseUrl = frontendUrl.endsWith("/")
+                            ? frontendUrl.substring(0, frontendUrl.length() - 1)
+                            : frontendUrl;
+                    String resetUrl = baseUrl + "/reset-password?token=" + t.getToken();
+                    eventPublisher.publishEvent(new NotificationDeliveryEvent(
+                            u.getEmail(),
+                            null,
+                            "REINITIALISATION_MOT_DE_PASSE",
+                            "Utilisez ce lien pour choisir un nouveau mot de passe : " + resetUrl
+                                    + "\nCe lien expire dans une heure."));
+                    return new ForgotPasswordResponse(message, null);
                 })
-                .orElseGet(() -> new ForgotPasswordResponse(
-                        "Si le compte existe, un lien de réinitialisation a été envoyé", null));
+                .orElseGet(() -> new ForgotPasswordResponse(message, null));
     }
 
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
         PasswordResetToken t = passwordResetTokenRepository.findByToken(request.token())
                 .orElseThrow(() -> new ResourceNotFoundException("Token invalide"));
-        if (t.isUsed() || t.getExpiresAt().isBefore(Instant.now())) {
+        if (t.isUsed() || !t.getExpiresAt().isAfter(Instant.now())) {
             throw new InvalidRoleException("Token expiré ou déjà utilisé");
         }
         Utilisateur u = t.getUtilisateur();
@@ -183,6 +218,15 @@ public class AuthService {
         utilisateurRepository.save(u);
         t.setUsed(true);
         passwordResetTokenRepository.save(t);
+
+        var refreshTokens = refreshTokenRepository.findByUtilisateurId(u.getId());
+        refreshTokens.forEach(token -> token.setRevoked(true));
+        refreshTokenRepository.saveAll(refreshTokens);
+
+        var otherResetTokens = passwordResetTokenRepository
+                .findByUtilisateurIdAndUsedFalse(u.getId());
+        otherResetTokens.forEach(token -> token.setUsed(true));
+        passwordResetTokenRepository.saveAll(otherResetTokens);
     }
 
     private void ensureEmailAvailable(String email) {

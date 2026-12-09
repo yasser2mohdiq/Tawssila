@@ -1,0 +1,164 @@
+<main class="page">
+  <header class="heading">
+    <div>
+      <p class="eyebrow">ESPACE LIVREUR</p>
+      <h1>Ma tournée du jour</h1>
+      <p class="muted">Votre parcours et vos prochaines livraisons.</p>
+    </div>
+    <button class="secondary" type="button" (click)="load()" [disabled]="loading()">
+      <mat-icon>refresh</mat-icon> Actualiser
+    </button>
+  </header>
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  @if (message()) {
+    <p class="notice success" role="status">{{ message() }}</p>
+  }
+  <section class="summary card">
+    <div class="summary-top">
+      <div>
+        <span class="eyebrow">STATUT DE DISPONIBILITÉ</span>
+        <p class="availability" [class.off]="!available()">
+          @if (!availabilityLoading()) {
+            <span class="dot"></span>{{ available() ? 'Disponible' : 'Indisponible' }}
+          } @else {
+            Chargement…
+          }
+        </p>
+      </div>
+      <button
+        class="secondary"
+        type="button"
+        (click)="toggleAvailability()"
+        [attr.aria-pressed]="available()"
+        [disabled]="availabilityLoading() || savingAvailability()"
+      >
+        @if (availabilityLoading()) {
+          Chargement…
+        } @else if (savingAvailability()) {
+          Enregistrement…
+        } @else {
+          {{ available() ? 'Me rendre indisponible' : 'Me rendre disponible' }}
+        }
+      </button>
+    </div>
+    @if (availabilityError()) {
+      <p class="notice error" role="alert">{{ availabilityError() }}</p>
+    }
+    <div class="progress-label">
+      <span>Progression</span><strong>{{ deliveredCount() }} / {{ stops().length }} livrés</strong>
+    </div>
+    <div
+      class="track"
+      role="progressbar"
+      [attr.aria-valuenow]="progress()"
+      aria-valuemin="0"
+      aria-valuemax="100"
+    >
+      <span [style.width.%]="progress()"></span>
+    </div>
+    <div class="kpis">
+      <div>
+        <strong>{{ remainingCount() }}</strong><span>À effectuer</span>
+      </div>
+      <div>
+        <strong>{{ deliveredCount() }}</strong><span>Livrés</span>
+      </div>
+      <div>
+        <strong>{{ stops().length }}</strong><span>Arrêts au total</span>
+      </div>
+    </div>
+    @if (hasActiveDelivery()) {
+      <div class="location-share">
+        <div>
+          <strong>Position GPS</strong>
+          <span>Partagée uniquement pendant une livraison en cours.</span>
+          @if (location.error()) { <small role="alert">{{ location.error() }}</small> }
+        </div>
+        <button
+          class="secondary"
+          type="button"
+          (click)="toggleLocationSharing()"
+          [attr.aria-pressed]="location.sharing()"
+        >
+          {{ location.sharing() ? 'Arrêter le partage' : 'Partager ma position' }}
+        </button>
+      </div>
+    }
+    @if (tour(); as currentTour) {
+      <div class="tour-actions">
+        <p>
+          <strong>Tournée #{{ currentTour.id }}</strong> · {{ currentTour.statut }}
+        </p>
+        @if (currentTour.statut === 'PLANIFIEE') {
+          <button
+            class="primary"
+            type="button"
+            (click)="tourAction('demarrer')"
+            [disabled]="busy()"
+          >
+            Démarrer ma tournée
+          </button>
+        }
+        @if (currentTour.statut === 'EN_COURS') {
+          <button
+            class="primary"
+            type="button"
+            (click)="tourAction('terminer')"
+            [disabled]="busy()"
+          >
+            Terminer ma tournée
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="muted tour-missing">Aucune tournée du jour retournée par le service.</p>
+    }
+  </section>
+  <section class="stops">
+    <div class="section-title">
+      <h2>Arrêts</h2>
+      <span>{{ stops().length }}</span>
+    </div>
+    @if (loading()) {
+      <p class="muted">Chargement des colis…</p>
+    } @else if (stops().length === 0) {
+      <div class="card empty">Aucun colis ne vous est assigné pour aujourd'hui.</div>
+    } @else {
+      @for (stop of stops(); track stop.id; let i = $index) {
+        <article class="stop card">
+          <div class="number" [class.done]="stop.statut === 'LIVREE'">{{ i + 1 }}</div>
+          <div class="stop-content">
+            <div class="stop-head">
+              <div>
+                <h3>Commande #{{ stop.id }}</h3>
+                <span class="muted">{{ stop.trackingNumber || 'Référence indisponible' }}</span>
+              </div>
+              <app-status-chip [status]="statusFor(stop.statut)" />
+            </div>
+            <p class="destination"><mat-icon>place</mat-icon>{{ stop.adresseArrivee }}</p>
+            <p class="muted">{{ stop.clientNom }} · {{ stop.zoneNom }}</p>
+            <div class="actions">
+              <a
+                class="secondary link"
+                [href]="mapUrl(stop.adresseArrivee)"
+                target="_blank"
+                rel="noopener noreferrer"
+                ><mat-icon>near_me</mat-icon> Itinéraire</a
+              >
+              @if (stop.statut !== 'LIVREE' && stop.statut !== 'ANNULEE') {
+                <a class="primary link" [href]="'/livreur/colis/' + stop.id"
+                  ><mat-icon>inventory_2</mat-icon> Voir le colis</a
+                >
+              }
+            </div>
+          </div>
+        </article>
+      }
+    }
+  </section>
+  <p class="footnote">
+    Les coordonnées de contact ne sont pas fournies par le service de commandes.
+  </p>
+</main>

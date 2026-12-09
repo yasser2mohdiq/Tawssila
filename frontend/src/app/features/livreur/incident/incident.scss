@@ -1,0 +1,131 @@
+:host {
+  display: block;
+  color: var(--text, #172033);
+}
+.page {
+  max-width: 680px;
+  margin: auto;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  color: var(--primary, #2357a6);
+  font-weight: 700;
+  text-decoration: none;
+}
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  font-weight: 750;
+  color: var(--primary, #2357a6);
+  margin: 0;
+}
+.page h1 {
+  font-size: 28px;
+  margin: 4px 0;
+}
+.muted {
+  color: var(--muted, #667085);
+  font-size: 14px;
+}
+.card {
+  background: var(--card, #fff);
+  border: 1px solid var(--border, #e5e9f0);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--shadow-card, 0 4px 16px #1720330b);
+}
+.form {
+  display: grid;
+  gap: 18px;
+}
+.form label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.form label small {
+  font-weight: 400;
+  color: var(--muted, #667085);
+}
+select,
+textarea {
+  width: 100%;
+  border: 1px solid var(--border, #d8dee8);
+  border-radius: 10px;
+  padding: 12px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  min-height: 48px;
+}
+textarea {
+  resize: vertical;
+  min-height: 130px;
+}
+.counter {
+  text-align: right;
+  color: var(--muted, #667085);
+}
+.primary {
+  min-height: 50px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary, #2357a6);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.primary:disabled {
+  opacity: 0.55;
+}
+.privacy {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #667085;
+  font-size: 12px;
+}
+.privacy mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+.notice {
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin: 0;
+}
+.error {
+  background: #fff0ee;
+  color: #a33a32;
+}
+.success-card {
+  text-align: center;
+}
+.success-card > mat-icon {
+  color: #23824e;
+  font-size: 42px;
+  width: 42px;
+  height: 42px;
+}
+.success-card h2 {
+  margin: 8px 0;
+}
+.success-card p {
+  color: #667085;
+}

@@ -6,6 +6,7 @@ import com.tawssila.backend.service.AvisService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -25,6 +26,14 @@ public class AvisController {
                               @PathVariable Long id,
                               @Valid @RequestBody AvisRequest request) {
         return avisService.creer(authentication.getName(), id, request);
+    }
+
+    @GetMapping("/api/client/commandes/{id}/avis")
+    public ResponseEntity<AvisResponse> trouverPourClient(Authentication authentication,
+                                                           @PathVariable Long id) {
+        return avisService.trouverPourClient(authentication.getName(), id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @GetMapping("/api/dispatcher/avis")

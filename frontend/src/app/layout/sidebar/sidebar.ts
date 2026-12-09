@@ -26,14 +26,17 @@ const NAV_ITEMS: SidebarNavItem[] = [
   { label: 'Paramètres', icon: 'settings', link: '/parametres', roles: ['ADMIN'] },
 
   // Espace Livreur
-  { label: 'Mes tournées', icon: 'route', link: '/driver/my-tours', roles: ['LIVREUR'] },
-  { label: 'Mes statistiques', icon: 'insights', link: '/driver/stats', roles: ['LIVREUR'] },
-  { label: 'Mes documents', icon: 'folder_shared', link: '/driver/documents', roles: ['LIVREUR'] },
+  { label: 'Ma tournée', icon: 'route', link: '/livreur/tournee', roles: ['LIVREUR'] },
+  { label: 'Carte', icon: 'map', link: '/livreur/carte', roles: ['LIVREUR'] },
+  { label: 'Bilan', icon: 'insights', link: '/livreur/bilan', roles: ['LIVREUR'] },
+  { label: 'Profil', icon: 'person', link: '/livreur/profil', roles: ['LIVREUR'] },
 
   // Espace Client
-  { label: 'Mes commandes', icon: 'inventory_2', link: '/client/orders', roles: ['CLIENT'] },
-  { label: 'Mes adresses', icon: 'location_on', link: '/client/adresses', roles: ['CLIENT'] },
-  { label: 'Suivi public', icon: 'search', link: '/tracking', roles: ['CLIENT'] },
+  { label: 'Tableau de bord', icon: 'space_dashboard', link: '/client/dashboard', roles: ['CLIENT'] },
+  { label: 'Nouvelle commande', icon: 'add_box', link: '/client/commandes/nouvelle', roles: ['CLIENT'] },
+  { label: 'Mes colis', icon: 'inventory_2', link: '/client/colis', roles: ['CLIENT'] },
+  { label: 'Mes factures', icon: 'receipt_long', link: '/client/factures', roles: ['CLIENT'] },
+  { label: 'Mon profil', icon: 'person', link: '/client/profil', roles: ['CLIENT'] },
 ];
 
 @Component({

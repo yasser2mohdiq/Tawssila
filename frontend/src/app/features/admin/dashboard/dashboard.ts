@@ -2,14 +2,14 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { ApiCommande, ApiUserRow } from '../../../core/models/backend';
+import { ApiCommande, ApiLivreur, ApiUserRow } from '../../../core/models/backend';
 import { WorkspaceApi } from '../../../core/services/workspace-api';
 
 @Component({ imports: [MatIconModule, MatButtonModule, DecimalPipe], selector: 'app-dashboard', styleUrl: './dashboard.scss', templateUrl: './dashboard.html' })
 export class Dashboard implements OnInit {
   private readonly api = inject(WorkspaceApi);
   readonly orders = signal<ApiCommande[]>([]);
-  readonly couriers = signal<ApiUserRow[]>([]);
+  readonly couriers = signal<ApiLivreur[]>([]);
   readonly users = signal<ApiUserRow[]>([]);
   readonly ordersLoading = signal(true);
   readonly usersLoading = signal(true);

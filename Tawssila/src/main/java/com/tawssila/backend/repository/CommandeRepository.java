@@ -20,4 +20,6 @@ public interface CommandeRepository extends JpaRepository<Commande, Long> {
     List<Commande> findAllByOrderByCreeLeDesc();
 
     boolean existsByZoneId(Long zoneId);
+
+    boolean existsByLivreurIdAndStatut(Long livreurId, StatutCommande statut);
 }

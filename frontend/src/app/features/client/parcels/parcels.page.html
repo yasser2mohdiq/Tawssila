@@ -1,0 +1,38 @@
+<main class="parcels-page">
+  <header class="page-heading"><div><span class="eyebrow">ESPACE CLIENT</span><h1>Mes colis</h1><p>Consultez et gérez toutes vos commandes de livraison.</p></div><a class="primary-button" routerLink="/client/commandes/nouvelle">＋ Nouvel envoi</a></header>
+
+  @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+
+  <section class="panel">
+    <div class="filters">
+      <label class="search-field"><span aria-hidden="true">⌕</span><input aria-label="Rechercher un colis" placeholder="Rechercher par suivi, commande ou adresse…" [value]="search()" (input)="setSearch($event)"></label>
+      <label class="status-filter"><span>Statut</span><select [value]="status()" (change)="setStatus($event)"><option value="TOUTES">Tous les statuts</option><option value="CREEE">En attente</option><option value="ASSIGNEE">Prise en charge</option><option value="EN_COURS">En cours de livraison</option><option value="LIVREE">Livrée</option><option value="ANNULEE">Annulée</option></select></label>
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state">Chargement de vos colis…</div>
+    } @else if (visibleOrders().length === 0) {
+      <div class="empty-state"><span aria-hidden="true">📦</span><strong>Aucun colis trouvé</strong><p>Modifiez vos filtres ou créez un nouvel envoi.</p><a routerLink="/client/commandes/nouvelle">Créer un envoi</a></div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Colis / suivi</th><th>Itinéraire</th><th>Date de création</th><th>Montant</th><th>Statut</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            @for (order of visibleOrders(); track order.id) {
+              <tr>
+                <td><strong>Commande #{{ order.id }}</strong><small>{{ order.trackingNumber || 'Suivi en attente' }}</small></td>
+                <td class="route-cell"><span>{{ order.adresseDepart }}</span><span class="route-arrow" aria-hidden="true">↓</span><span>{{ order.adresseArrivee }}</span></td>
+                <td>{{ order.creeLe | date:'dd/MM/yyyy' }}</td>
+                <td class="price">{{ order.tarif | number:'1.2-2' }} DH</td>
+                <td><app-status-chip [status]="portal.toStatut(order.statut)" /></td>
+                <td><div class="actions"><a [routerLink]="['/client/colis', order.id]" [attr.aria-label]="'Détails de la commande ' + order.id">Détails</a>@if (canCancel(order)) { <button type="button" class="cancel-button" [disabled]="cancellingOrderId() === order.id" (click)="cancel(order)">{{ cancellingOrderId() === order.id ? 'Annulation…' : 'Annuler' }}</button> }</div></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="pagination"><span>{{ firstResult() }}–{{ lastResult() }} sur {{ filteredOrders().length }} colis</span><div><button type="button" aria-label="Page précédente" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">‹</button><span>Page {{ page() }} / {{ totalPages() }}</span><button type="button" aria-label="Page suivante" [disabled]="page() >= totalPages()" (click)="goToPage(page() + 1)">›</button></div></footer>
+    }
+  </section>
+</main>

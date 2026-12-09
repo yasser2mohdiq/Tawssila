@@ -1,0 +1,78 @@
+<main class="profile-page">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">ESPACE CLIENT</span>
+      <h1>Mon profil</h1>
+      <p>Consultez les informations de votre compte Tawssila.</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <section class="details-card" role="status">Chargement du profil…</section>
+  } @else if (error()) {
+    <section class="details-card" role="alert">
+      <p>{{ error() }}</p>
+      <button class="retry-button" type="button" (click)="load()">Réessayer</button>
+    </section>
+  } @else if (profile(); as user) {
+    <section class="profile-card">
+      <div class="avatar" aria-hidden="true">{{ initials() }}</div>
+      <div class="identity">
+        <span class="eyebrow">COMPTE CLIENT</span>
+        <h2>{{ user.nom }}</h2>
+        <p>{{ user.email }}</p>
+      </div>
+      <span class="role-badge">{{ user.actif ? 'Compte actif' : 'Compte inactif' }}</span>
+    </section>
+
+    <section class="details-card">
+      <header>
+        <div>
+          <h2>Informations personnelles</h2>
+          <p>Ces informations sont associées à votre compte Tawssila.</p>
+        </div>
+        <mat-icon aria-hidden="true">account_circle</mat-icon>
+      </header>
+      <dl>
+        <div>
+          <dt>Nom complet</dt>
+          <dd>{{ user.nom }}</dd>
+        </div>
+        <div>
+          <dt>Adresse e-mail</dt>
+          <dd>{{ user.email }}</dd>
+        </div>
+        <div>
+          <dt>Téléphone</dt>
+          <dd>{{ user.telephone || 'Non renseigné' }}</dd>
+        </div>
+        <div>
+          <dt>Adresse e-mail vérifiée</dt>
+          <dd>{{ user.emailVerifie ? 'Oui' : 'Non' }}</dd>
+        </div>
+        <div>
+          <dt>Type de compte</dt>
+          <dd>Client Tawssila</dd>
+        </div>
+      </dl>
+      <p class="notice">Pour modifier vos informations, contactez l’administrateur.</p>
+    </section>
+
+    <nav class="profile-actions" aria-label="Actions du compte">
+      <a routerLink="/client/colis">
+        <mat-icon aria-hidden="true">inventory_2</mat-icon>
+        Mes colis
+        <span aria-hidden="true">→</span>
+      </a>
+      <a routerLink="/client/commandes/nouvelle">
+        <mat-icon aria-hidden="true">add_box</mat-icon>
+        Créer un envoi
+        <span aria-hidden="true">→</span>
+      </a>
+      <button type="button" (click)="logout()">
+        <mat-icon aria-hidden="true">logout</mat-icon>
+        Se déconnecter
+      </button>
+    </nav>
+  }
+</main>
