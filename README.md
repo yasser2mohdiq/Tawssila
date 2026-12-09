@@ -1,10 +1,10 @@
 # Tawssila
 
-Application de gestion de livraison de colis avec Angular, Spring Boot, Java 21 et MySQL.
+Application de gestion de livraison de colis avec Angular, Spring Boot, Java 25 et MySQL.
 
 ## Lancement local
 
-Pré-requis : Java 21, Node.js, npm et MySQL. Créez la base `tawssila_db`.
+Pré-requis : Java 25, Node.js, npm et MySQL. Créez la base `tawssila_db`.
 
 Dans PowerShell, copiez le modèle local sans écraser une configuration existante :
 
