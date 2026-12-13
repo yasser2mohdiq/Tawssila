@@ -14,7 +14,7 @@
           <div class="route"><div><span class="route-marker start"></span><section><span>COLLECTE</span><strong>{{ parcel.adresseDepart }}</strong></section></div><div class="route-line"></div><div><span class="route-marker end"></span><section><span>DESTINATION</span><strong>{{ parcel.adresseArrivee }}</strong></section></div></div>
           <div class="facts"><div><span>Zone</span><strong>{{ parcel.zoneNom }}</strong></div><div><span>Montant</span><strong>{{ parcel.tarif | number:'1.2-2' }} DH</strong></div><div><span>Paiement</span><strong>{{ parcel.modePaiement || 'COD' }}</strong></div><div><span>Livreur</span><strong>{{ parcel.livreurNom || 'À affecter' }}</strong></div></div>
           @if (parcel.description) { <p class="description"><span>Description</span>{{ parcel.description }}</p> }
-          @if (canCancel(parcel)) { <button type="button" class="danger-button" [disabled]="cancelling()" (click)="cancel()">{{ cancelling() ? 'Annulation…' : 'Annuler cette commande' }}</button> }
+          @if (canCancel(parcel)) { <button type="button" class="danger-button" [disabled]="cancelling() || confirmingCancellation()" (click)="cancel()">{{ cancelling() ? 'Annulation…' : confirmingCancellation() ? 'Confirmation…' : 'Annuler cette commande' }}</button> }
         </article>
 
         @if (parcel.statut === 'LIVREE') {

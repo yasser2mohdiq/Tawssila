@@ -26,7 +26,21 @@
                 <td>{{ order.creeLe | date:'dd/MM/yyyy' }}</td>
                 <td class="price">{{ order.tarif | number:'1.2-2' }} DH</td>
                 <td><app-status-chip [status]="portal.toStatut(order.statut)" /></td>
-                <td><div class="actions"><a [routerLink]="['/client/colis', order.id]" [attr.aria-label]="'Détails de la commande ' + order.id">Détails</a>@if (canCancel(order)) { <button type="button" class="cancel-button" [disabled]="cancellingOrderId() === order.id" (click)="cancel(order)">{{ cancellingOrderId() === order.id ? 'Annulation…' : 'Annuler' }}</button> }</div></td>
+                <td>
+                  <div class="actions">
+                    <a [routerLink]="['/client/colis', order.id]" [attr.aria-label]="'Détails de la commande ' + order.id">Détails</a>
+                    @if (canCancel(order)) {
+                      <button
+                        type="button"
+                        class="cancel-button"
+                        [disabled]="cancellingOrderId() !== null || confirmingOrderId() !== null"
+                        (click)="cancel(order)"
+                      >
+                        {{ cancellingOrderId() === order.id ? 'Annulation…' : confirmingOrderId() === order.id ? 'Confirmation…' : 'Annuler' }}
+                      </button>
+                    }
+                  </div>
+                </td>
               </tr>
             }
           </tbody>

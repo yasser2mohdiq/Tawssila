@@ -62,6 +62,21 @@ export class Auth {
       : throwError(() => new Error('Aucun utilisateur connecté.'));
   }
 
+  refreshCurrentUser(): Observable<User> {
+    const current = this.currentUser();
+    if (!current) {
+      return throwError(() => new Error('Aucun utilisateur connecté.'));
+    }
+    return this.me().pipe(
+      map((backendUser) => ({
+        ...current,
+        id: backendUser.id,
+        actif: backendUser.actif,
+      })),
+      tap((user) => this.saveUser(user)),
+    );
+  }
+
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
     if (!environment.USE_MOCK) {
       return this.http.post<void>(`${environment.apiUrl}/auth/change-password`, {
@@ -142,11 +157,13 @@ export class Auth {
     this.currentUser.set(null);
   }
 
-  redirectForRole(role: UserRole): string {
+  redirectForRole(role: UserRole, actif = true): string {
     return role === 'ADMIN' || role === 'DISPATCHER'
       ? '/dashboard'
       : role === 'LIVREUR'
-        ? '/livreur/tournee'
+        ? actif
+          ? '/livreur/tournee'
+          : '/driver/documents'
         : '/client/dashboard';
   }
 
@@ -155,7 +172,13 @@ export class Auth {
     if (response.refreshToken) {
       localStorage.setItem(this.refreshTokenKey, response.refreshToken);
     }
-    return { id: null, nom: response.nom, email: response.email, role: response.role };
+    return {
+      id: null,
+      nom: response.nom,
+      email: response.email,
+      role: response.role,
+      actif: response.actif,
+    };
   }
 
   private saveUser(user: User): void {

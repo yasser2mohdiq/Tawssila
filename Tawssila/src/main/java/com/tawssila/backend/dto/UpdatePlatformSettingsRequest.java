@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Size;
 
 public record UpdatePlatformSettingsRequest(
         @NotBlank @Size(max = 120) String platformName,
+        @Size(max = 100) String hubVille,
         @Size(max = 254)
         @Pattern(regexp = "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
         String supportEmail,

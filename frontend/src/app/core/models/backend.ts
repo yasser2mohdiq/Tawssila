@@ -3,6 +3,7 @@ import { UserRole } from './user';
 export type ApiCommandeStatus = 'CREEE' | 'ASSIGNEE' | 'EN_COURS' | 'LIVREE' | 'ANNULEE';
 export type ApiVehicleType = 'VELO' | 'MOTO' | 'VOITURE' | 'CAMIONNETTE';
 export type ApiModePaiement = 'COD' | 'CARTE' | 'VIREMENT';
+export type ApiNiveauDistance = 'MEME_VILLE' | 'PROCHE' | 'MOYEN' | 'LOINTAIN';
 export type ApiStatutPaiement = 'PAYE' | 'IMPAYE' | 'REMBOURSE';
 export type ApiStatutTournee = 'PLANIFIEE' | 'EN_COURS' | 'TERMINEE';
 export type ApiTypeIncident =
@@ -27,6 +28,7 @@ export interface ApiCommande {
   statut: ApiCommandeStatus;
   tarif: number;
   distanceKm: number | null;
+  poids?: number | null;
   creeLe: string;
   assigneeLe: string | null;
   demarreeLe: string | null;
@@ -41,6 +43,8 @@ export interface ApiZone {
   nom: string;
   tarifBase: number;
   prixParKm: number | null;
+  region?: string | null;
+  niveauDistance?: ApiNiveauDistance | null;
 }
 
 export interface ApiVehicle {
@@ -69,6 +73,7 @@ export interface ApiUserRow {
 
 export interface ApiPlatformSettings {
   platformName: string;
+  hubVille: string;
   supportEmail: string | null;
   supportTelephone: string | null;
   inAppNotificationsEnabled: boolean;

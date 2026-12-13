@@ -25,6 +25,9 @@ public class PlatformSettingsService {
     public PlatformSettingsResponse update(UpdatePlatformSettingsRequest request) {
         PlatformSettings settings = getOrCreate();
         settings.setPlatformName(request.platformName().trim());
+        if (request.hubVille() != null && !request.hubVille().isBlank()) {
+            settings.setHubVille(request.hubVille().trim());
+        }
         settings.setSupportEmail(normalize(request.supportEmail()));
         settings.setSupportTelephone(normalize(request.supportTelephone()));
         settings.setInAppNotificationsEnabled(request.inAppNotificationsEnabled());
@@ -42,6 +45,7 @@ public class PlatformSettingsService {
             PlatformSettings settings = new PlatformSettings();
             settings.setId(SETTINGS_ID);
             settings.setPlatformName("Tawssila");
+            settings.setHubVille("Casablanca");
             settings.setInAppNotificationsEnabled(true);
             return repository.save(settings);
         });
@@ -50,6 +54,9 @@ public class PlatformSettingsService {
     private PlatformSettingsResponse toResponse(PlatformSettings settings) {
         return new PlatformSettingsResponse(
                 settings.getPlatformName(),
+                settings.getHubVille() == null || settings.getHubVille().isBlank()
+                        ? "Casablanca"
+                        : settings.getHubVille(),
                 settings.getSupportEmail(),
                 settings.getSupportTelephone(),
                 settings.isInAppNotificationsEnabled(),

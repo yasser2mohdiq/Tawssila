@@ -10,7 +10,7 @@
     <header class="panel-header">
       <div>
         <h2>{{ editingId() ? 'Modifier une zone' : 'Nouvelle zone de livraison' }}</h2>
-        <p class="subtitle">Définissez les tarifs de base et au kilomètre par secteur.</p>
+        <p class="subtitle">Gérez les villes, leurs régions et leurs niveaux de distance.</p>
       </div>
       <button type="button" class="btn-secondary" (click)="load()">
         <mat-icon>refresh</mat-icon>
@@ -20,41 +20,69 @@
 
     <form class="form-row" (ngSubmit)="save()">
       <label>
-        <span>Nom de la zone</span>
+        <span>Ville ou zone</span>
         <input
           type="text"
           [ngModel]="nom()"
           (ngModelChange)="nom.set($event)"
           name="nom"
-          placeholder="Ex: Casablanca Maarif"
+          placeholder="Ex. Casablanca"
           required
         />
       </label>
 
       <label>
-        <span>Tarif de base (DH)</span>
+        <span>Région</span>
         <input
-          type="number"
-          step="0.5"
-          min="1"
-          [ngModel]="tarifBase()"
-          (ngModelChange)="tarifBase.set($event)"
-          name="tarifBase"
-          required
+          type="text"
+          [ngModel]="region()"
+          (ngModelChange)="region.set($event)"
+          name="region"
+          placeholder="Ex. Casablanca-Settat"
         />
       </label>
 
       <label>
-        <span>Prix par km (DH)</span>
-        <input
-          type="number"
-          step="0.5"
-          min="0"
-          [ngModel]="prixParKm()"
-          (ngModelChange)="prixParKm.set($event)"
-          name="prixParKm"
-        />
+        <span>Niveau de distance</span>
+        <select
+          [ngModel]="niveauDistance()"
+          (ngModelChange)="onNiveauDistanceChange($event)"
+          name="niveauDistance"
+        >
+          <option value="">Zone avec tarif manuel</option>
+          @for (niveau of niveauxDistance; track niveau.value) {
+            <option [value]="niveau.value">{{ niveau.label }} · {{ niveau.tarifBase }} MAD</option>
+          }
+        </select>
       </label>
+
+      @if (niveauDistance()) {
+        <p class="muted">Tarif de base : {{ tarifBase() }} MAD · supplément de poids calculé à la commande.</p>
+      } @else {
+        <label>
+          <span>Tarif de base (DH)</span>
+          <input
+            type="number"
+            step="0.5"
+            min="1"
+            [ngModel]="tarifBase()"
+            (ngModelChange)="tarifBase.set($event)"
+            name="tarifBase"
+            required
+          />
+        </label>
+        <label>
+          <span>Prix par km (DH)</span>
+          <input
+            type="number"
+            step="0.5"
+            min="0"
+            [ngModel]="prixParKm()"
+            (ngModelChange)="prixParKm.set($event)"
+            name="prixParKm"
+          />
+        </label>
+      }
 
       <div class="form-actions">
         <button type="submit" class="btn-primary" [disabled]="saving()">
@@ -77,9 +105,10 @@
           <thead>
             <tr>
               <th>ID</th>
-              <th>Nom de la zone</th>
+              <th>Ville / zone</th>
+              <th>Région</th>
+              <th>Niveau</th>
               <th>Tarif de base</th>
-              <th>Prix / km</th>
               <th class="right">Actions</th>
             </tr>
           </thead>
@@ -88,8 +117,9 @@
               <tr>
                 <td>#{{ zone.id }}</td>
                 <td><strong>{{ zone.nom }}</strong></td>
-                <td>{{ zone.tarifBase }} DH</td>
-                <td>{{ zone.prixParKm !== null ? zone.prixParKm + ' DH/km' : '—' }}</td>
+                <td>{{ zone.region || '—' }}</td>
+                <td>{{ niveauDistanceLabel(zone.niveauDistance) }}</td>
+                <td>{{ zone.tarifBase }} MAD</td>
                 <td class="right actions-cell">
                   <button type="button" class="icon-btn" (click)="edit(zone)" title="Modifier">
                     <mat-icon>edit</mat-icon>

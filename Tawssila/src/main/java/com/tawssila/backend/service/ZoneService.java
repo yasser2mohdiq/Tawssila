@@ -3,6 +3,7 @@ package com.tawssila.backend.service;
 import com.tawssila.backend.dto.ZoneRequest;
 import com.tawssila.backend.dto.ZoneResponse;
 import com.tawssila.backend.entity.Zone;
+import com.tawssila.backend.enums.NiveauDistance;
 import com.tawssila.backend.exception.DuplicateResourceException;
 import com.tawssila.backend.exception.InvalidCommandeStateException;
 import com.tawssila.backend.exception.ResourceNotFoundException;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Comparator;
 
 @Service
 @RequiredArgsConstructor
@@ -25,7 +27,23 @@ public class ZoneService {
 
     @Transactional(readOnly = true)
     public List<ZoneResponse> lister() {
-        return zoneRepository.findAll().stream().map(this::toResponse).toList();
+        return listerZones(false);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ZoneResponse> listerVilles() {
+        return listerZones(true);
+    }
+
+    private List<ZoneResponse> listerZones(boolean seulementVilles) {
+        return zoneRepository.findAll().stream()
+                .filter(zone -> !seulementVilles || zone.getNiveauDistance() != null)
+                .sorted(Comparator.comparing(
+                                Zone::getRegion,
+                                Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                        .thenComparing(Zone::getNom, String.CASE_INSENSITIVE_ORDER))
+                .map(this::toResponse)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -41,8 +59,7 @@ public class ZoneService {
         }
         Zone zone = new Zone();
         zone.setNom(nom);
-        zone.setTarifBase(request.tarifBase());
-        zone.setPrixParKm(request.prixParKm());
+        applyRequest(zone, request);
         return toResponse(zoneRepository.save(zone));
     }
 
@@ -56,8 +73,7 @@ public class ZoneService {
                     throw new DuplicateResourceException("Zone déjà existante: " + nom);
                 });
         zone.setNom(nom);
-        zone.setTarifBase(request.tarifBase());
-        zone.setPrixParKm(request.prixParKm());
+        applyRequest(zone, request);
         return toResponse(zone);
     }
 
@@ -78,7 +94,28 @@ public class ZoneService {
                 .orElseThrow(() -> new ResourceNotFoundException("Zone introuvable: " + id));
     }
 
+    private void applyRequest(Zone zone, ZoneRequest request) {
+        zone.setRegion(request.region() == null || request.region().isBlank()
+                ? null
+                : request.region().trim());
+        NiveauDistance niveau = request.niveauDistance();
+        zone.setNiveauDistance(niveau);
+        if (niveau != null) {
+            zone.setTarifBase(niveau.getTarifBase());
+            zone.setPrixParKm(null);
+        } else {
+            zone.setTarifBase(request.tarifBase());
+            zone.setPrixParKm(request.prixParKm());
+        }
+    }
+
     private ZoneResponse toResponse(Zone zone) {
-        return new ZoneResponse(zone.getId(), zone.getNom(), zone.getTarifBase(), zone.getPrixParKm());
+        return new ZoneResponse(
+                zone.getId(),
+                zone.getNom(),
+                zone.getRegion(),
+                zone.getNiveauDistance(),
+                zone.getTarifBase(),
+                zone.getPrixParKm());
     }
 }

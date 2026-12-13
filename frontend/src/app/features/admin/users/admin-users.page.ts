@@ -7,11 +7,12 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { timer } from 'rxjs';
-import { ApiUserRow } from '../../../core/models/backend';
+import { ApiDocument, ApiUserRow } from '../../../core/models/backend';
 import { UserRole } from '../../../core/models/user';
 import { WorkspaceApi } from '../../../core/services/workspace-api';
 import { KpiCardComponent } from '../../../shared/components/kpi-card/kpi-card';
@@ -21,7 +22,7 @@ type RoleFilter = 'ALL' | 'PENDING' | UserRole;
 @Component({
   selector: 'app-admin-users-page',
   standalone: true,
-  imports: [FormsModule, MatIconModule, KpiCardComponent],
+  imports: [DatePipe, FormsModule, MatIconModule, KpiCardComponent],
   templateUrl: './admin-users.page.html',
   styleUrl: './admin-users.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +32,9 @@ export class AdminUsersPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly users = signal<ApiUserRow[]>([]);
+  readonly selectedCourier = signal<ApiUserRow | null>(null);
+  readonly courierDocuments = signal<ApiDocument[]>([]);
+  readonly loadingDocuments = signal(false);
   readonly loading = signal(true);
   readonly message = signal('');
   readonly error = signal('');
@@ -49,6 +53,16 @@ export class AdminUsersPage implements OnInit {
   readonly clientsCount = computed(() => this.users().filter((u) => u.role === 'CLIENT').length);
   readonly livreursCount = computed(() => this.users().filter((u) => u.role === 'LIVREUR').length);
   readonly pendingCount = computed(() => this.users().filter((u) => !u.actif).length);
+  readonly missingCourierDocuments = computed(() => {
+    const submitted = new Set(this.courierDocuments().map((document) => document.type));
+    return this.requiredCourierDocuments.filter((type) => !submitted.has(type));
+  });
+  readonly requiredCourierDocuments = [
+    'CIN',
+    'PERMIS_CONDUIRE',
+    'CARTE_GRISE',
+    'ASSURANCE',
+  ] as const;
 
   readonly filteredUsers = computed(() => {
     const filter = this.roleFilter();
@@ -113,6 +127,57 @@ export class AdminUsersPage implements OnInit {
         this.error.set(err.error?.message ?? 'Action impossible sur cet utilisateur.');
       },
     });
+  }
+
+  inspectCourier(user: ApiUserRow): void {
+    if (this.selectedCourier()?.id === user.id) {
+      this.selectedCourier.set(null);
+      this.courierDocuments.set([]);
+      return;
+    }
+    this.selectedCourier.set(user);
+    this.courierDocuments.set([]);
+    this.loadingDocuments.set(true);
+    this.error.set('');
+    this.api.adminCourierDocuments(user.id).subscribe({
+      next: (documents) => {
+        this.courierDocuments.set(documents);
+        this.loadingDocuments.set(false);
+      },
+      error: (err: { error?: { message?: string } }) => {
+        this.error.set(err.error?.message ?? 'Impossible de charger le dossier du livreur.');
+        this.loadingDocuments.set(false);
+      },
+    });
+  }
+
+  downloadCourierDocument(courierDocument: ApiDocument): void {
+    const courier = this.selectedCourier();
+    if (!courier) {
+      return;
+    }
+    this.api.downloadAdminCourierDocument(courier.id, courierDocument.id).subscribe({
+      next: (file) => {
+        const url = URL.createObjectURL(file);
+        const anchor = window.document.createElement('a');
+        anchor.href = url;
+        anchor.download = courierDocument.nomFichier;
+        anchor.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+      error: () => this.error.set('Impossible de télécharger cette pièce justificative.'),
+    });
+  }
+
+  courierDocumentLabel(type: string): string {
+    return (
+      {
+        CIN: 'Carte nationale (CIN)',
+        PERMIS_CONDUIRE: 'Permis de conduire',
+        CARTE_GRISE: 'Carte grise',
+        ASSURANCE: "Attestation d'assurance",
+      }[type] ?? type
+    );
   }
 
   createUser(): void {

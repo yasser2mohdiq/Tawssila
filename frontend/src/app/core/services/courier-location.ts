@@ -37,20 +37,26 @@ export class CourierLocation {
       (problem) => {
         this.error.set(
           problem.code === problem.PERMISSION_DENIED
-            ? 'Autorisez l’accès à votre position pour activer le suivi.'
-            : 'La position GPS est temporairement indisponible.',
+            ? 'Accès GPS refusé. Autorisez votre position, puis arrêtez et relancez le partage.'
+            : 'La position GPS est temporairement indisponible. Le partage reste activé.',
         );
-        this.stop();
       },
       { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 },
     );
   }
 
   stop(): void {
+    const wasSharing = this.sharing();
     if (this.watchId !== null && navigator.geolocation) {
       navigator.geolocation.clearWatch(this.watchId);
     }
     this.watchId = null;
     this.sharing.set(false);
+    this.error.set('');
+    if (wasSharing) {
+      this.api.stopCourierLocationSharing().subscribe({
+        error: () => this.error.set('Le partage a été arrêté sur cet appareil, mais le serveur n’a pas pu être informé.'),
+      });
+    }
   }
 }

@@ -33,6 +33,12 @@ npm start
 
 Le proxy Angular relaie `/api` vers le backend local. Pour tester sur un téléphone, lancez `npm start -- --host 0.0.0.0`, connectez le téléphone et l'ordinateur au même Wi-Fi, puis ouvrez `http://<IP-ordinateur>:4200`.
 
+## Zones tarifaires nationales
+
+Le backend initialise 63 villes principales avec leur région et un niveau de distance estimé depuis Casablanca. Les tarifs de base sont de 20 MAD pour la même ville, 30 MAD pour une ville proche (jusqu'à environ 100 km), 40 MAD pour une distance moyenne (100 à 300 km) et 60 MAD au-delà de 300 km. Les 5 premiers kg sont inclus ; chaque kilo commencé supplémentaire ajoute 5 MAD.
+
+Le hub est réglé sur Casablanca par défaut et peut être modifié dans **Administration > Paramètres**. Les niveaux de distance sont attribués aux villes dans **Zones** ; après un changement de hub, vérifiez et ajustez ces niveaux.
+
 ## Configuration requise avant une vraie mise en production
 
 - Utilisez une base de données de production distincte. Les anciennes bases locales peuvent déjà contenir des comptes et commandes de démonstration ; ce code ne les supprime pas.

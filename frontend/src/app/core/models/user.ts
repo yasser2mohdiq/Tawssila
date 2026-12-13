@@ -5,6 +5,7 @@ export interface User {
   nom: string;
   email: string;
   role: UserRole;
+  actif?: boolean;
 }
 
 /** Exact response returned by POST /api/auth/login and /register. */
@@ -14,6 +15,7 @@ export interface AuthResponse {
   email: string;
   nom: string;
   role: UserRole;
+  actif: boolean;
 }
 
 /** Exact response returned by GET /api/auth/me. */

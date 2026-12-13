@@ -21,7 +21,17 @@ describe('ClientNewOrderPage', () => {
         {
           provide: WorkspaceApi,
           useValue: {
-            zones: () => of([{ id: 1, nom: 'Casablanca', tarifBase: 25, prixParKm: 2 }]),
+            zones: () =>
+              of([
+                {
+                  id: 1,
+                  nom: 'Casablanca',
+                  region: 'Casablanca-Settat',
+                  niveauDistance: 'MEME_VILLE',
+                  tarifBase: 20,
+                  prixParKm: null,
+                },
+              ]),
             adresses: () => of([]),
           },
         },
@@ -52,6 +62,7 @@ describe('ClientNewOrderPage', () => {
     expect(component.step()).toBe(1);
 
     component.form.controls.destinataireTelephone.setValue('+212 600 000 000');
+    component.form.controls.zoneId.setValue(1);
     component.next();
     expect(component.step()).toBe(2);
 
@@ -63,5 +74,14 @@ describe('ClientNewOrderPage', () => {
     component.form.controls.dimensions.setValue('30 × 20 × 10 cm');
     component.next();
     expect(component.step()).toBe(3);
+  });
+
+  it('calculates city prices with the weight surcharge', () => {
+    component.form.controls.zoneId.setValue(1);
+    component.form.controls.poids.setValue(5);
+    expect(component.estimatedPrice()).toBe(20);
+
+    component.form.controls.poids.setValue(5.1);
+    expect(component.estimatedPrice()).toBe(25);
   });
 });
