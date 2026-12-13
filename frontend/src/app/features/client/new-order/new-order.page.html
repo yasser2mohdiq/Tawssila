@@ -96,18 +96,6 @@
                 </select>
               </label>
             }
-            <label class="field">
-              <span>Zone tarifaire <b>*</b></span>
-              <select formControlName="zoneId">
-                <option [ngValue]="0" disabled>Choisir une zone</option>
-                @for (zone of zones(); track zone.id) {
-                  <option [ngValue]="zone.id">{{ zone.nom }} · {{ zone.tarifBase }} MAD</option>
-                }
-              </select>
-              @if (form.controls.zoneId.touched && form.controls.zoneId.invalid) {
-                <small class="field-error">Choisissez une zone de livraison.</small>
-              }
-            </label>
           </section>
         } @else if (step() === 1) {
           <section class="step-content">
@@ -141,13 +129,31 @@
               <span>Adresse de livraison <b>*</b></span>
               <input
                 formControlName="adresseArrivee"
-                placeholder="Rue, ville, code postal"
+                placeholder="Rue, quartier, ville, code postal"
                 autocomplete="shipping street-address"
               />
               @if (form.controls.adresseArrivee.touched && form.controls.adresseArrivee.invalid) {
                 <small class="field-error">L’adresse de livraison est obligatoire.</small>
               }
             </label>
+            <label class="field">
+              <span>Ville de livraison <b>*</b></span>
+              <select formControlName="zoneId">
+                <option [ngValue]="0" disabled>Choisir une ville</option>
+                @for (zone of zones(); track zone.id) {
+                  <option [ngValue]="zone.id">
+                    {{ zone.nom }}{{ zone.region ? ' · ' + zone.region : '' }} · {{ zone.tarifBase }} MAD
+                  </option>
+                }
+              </select>
+              @if (form.controls.zoneId.touched && form.controls.zoneId.invalid) {
+                <small class="field-error">Choisissez une ville de livraison.</small>
+              }
+            </label>
+            <p class="helper">
+              Le tarif dépend de la distance depuis le hub. Les 5 premiers kg sont inclus, puis
+              chaque kilo commencé ajoute 5 MAD.
+            </p>
             @if (addresses().length > 0) {
               <label class="saved-address">
                 Adresse enregistrée
@@ -220,22 +226,28 @@
                 <option value="VIREMENT">Virement</option>
               </select>
             </label>
-            <label class="field">
-              <span>Distance estimée <small>(facultatif)</small></span>
-              <div class="input-suffix">
-                <input type="number" min="0" step="0.5" formControlName="distanceKm" placeholder="0" />
-                <span>km</span>
-              </div>
-            </label>
+            @if (!selectedZone()?.niveauDistance && selectedZone()?.prixParKm) {
+              <label class="field">
+                <span>Distance estimée <small>(facultatif)</small></span>
+                <div class="input-suffix">
+                  <input type="number" min="0" step="0.5" formControlName="distanceKm" placeholder="0" />
+                  <span>km</span>
+                </div>
+              </label>
+            }
             <dl class="review">
               <div><dt>Expéditeur</dt><dd>{{ auth.user()?.nom || 'Votre compte client' }}</dd></div>
               <div><dt>Collecte</dt><dd>{{ form.controls.adresseDepart.value }}</dd></div>
               <div><dt>Destinataire</dt><dd>{{ form.controls.destinataireNom.value }} · {{ form.controls.destinataireTelephone.value }}</dd></div>
               <div><dt>Livraison</dt><dd>{{ form.controls.adresseArrivee.value }}</dd></div>
               <div><dt>Colis</dt><dd>{{ form.controls.typeColis.value }} · {{ form.controls.poids.value }} kg · {{ form.controls.dimensions.value }}</dd></div>
-              <div><dt>Zone</dt><dd>{{ selectedZone()?.nom || '—' }}</dd></div>
+              <div><dt>Ville de livraison</dt><dd>{{ selectedZone()?.nom || '—' }}{{ selectedZone()?.region ? ' · ' + selectedZone()?.region : '' }}</dd></div>
               <div><dt>Tarif estimé</dt><dd><strong>{{ estimatedPrice() | number:'1.2-2' }} MAD</strong></dd></div>
             </dl>
+            <p class="helper">
+              Supplément de poids : {{ weightSurcharge() }} MAD
+              ({{ form.controls.poids.value }} kg).
+            </p>
             <p class="helper">
               L’API actuelle enregistre le nom, le téléphone et les détails du colis dans la
               description de la commande.

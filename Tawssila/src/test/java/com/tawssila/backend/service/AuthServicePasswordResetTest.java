@@ -6,6 +6,7 @@ import com.tawssila.backend.entity.PasswordResetToken;
 import com.tawssila.backend.entity.RefreshToken;
 import com.tawssila.backend.entity.Utilisateur;
 import com.tawssila.backend.repository.EmailVerificationTokenRepository;
+import com.tawssila.backend.repository.DocumentLivreurRepository;
 import com.tawssila.backend.repository.PasswordResetTokenRepository;
 import com.tawssila.backend.repository.RefreshTokenRepository;
 import com.tawssila.backend.repository.RoleRepository;
@@ -115,7 +116,8 @@ class AuthServicePasswordResetTest {
                 refreshTokens,
                 mock(EmailVerificationTokenRepository.class),
                 mock(NotificationService.class),
-                events);
+                events,
+                mock(DocumentLivreurRepository.class));
     }
 
     private void setField(AuthService service, String fieldName, Object value) throws Exception {

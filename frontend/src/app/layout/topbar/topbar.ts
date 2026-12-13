@@ -19,6 +19,7 @@ import { UserRole } from '../../core/models/user';
 import { Auth } from '../../core/services/auth';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { WorkspaceApi } from '../../core/services/workspace-api';
+import { CourierLocation } from '../../core/services/courier-location';
 
 const ROLE_LABELS: Record<UserRole, string> = {
   ADMIN: 'Administrateur',
@@ -40,6 +41,7 @@ export class TopbarComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly dashboardService = inject(DashboardService);
   private readonly api = inject(WorkspaceApi);
+  private readonly courierLocation = inject(CourierLocation);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly pageTitle = input<string>('Dashboard');
@@ -157,6 +159,9 @@ export class TopbarComponent implements OnInit {
   }
 
   logout(): void {
+    if (this.auth.user()?.role === 'LIVREUR') {
+      this.courierLocation.stop();
+    }
     this.auth.logout();
     void this.router.navigate(['/login']);
   }

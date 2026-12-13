@@ -24,6 +24,7 @@ describe('AdminSettingsPage', () => {
             adminSettings: () =>
               of({
                 platformName: 'Tawssila',
+                hubVille: 'Casablanca',
                 supportEmail: null,
                 supportTelephone: null,
                 inAppNotificationsEnabled: true,
@@ -70,6 +71,7 @@ describe('AdminSettingsPage', () => {
 
     expect(updatedSettings).toEqual({
       platformName: 'Tawssila',
+      hubVille: 'Casablanca',
       supportEmail: null,
       supportTelephone: null,
       inAppNotificationsEnabled: false,

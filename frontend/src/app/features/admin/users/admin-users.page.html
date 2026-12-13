@@ -41,7 +41,7 @@
     <header class="panel-header">
       <div>
         <h2>Gestion des utilisateurs</h2>
-        <p class="subtitle">Activez ou désactivez les comptes Clients, Livreurs et Dispatchers.</p>
+        <p class="subtitle">Examinez les pièces des livreurs avant de valider leur compte.</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn-secondary" (click)="load()">
@@ -201,11 +201,21 @@
                 <td>
                   <span class="status-pill" [class.ok]="u.actif" [class.ko]="!u.actif">
                     <span class="dot"></span>
-                    {{ u.actif ? 'Actif' : 'Inactif' }}
+                    {{ u.actif ? 'Actif' : u.role === 'LIVREUR' ? 'En attente de validation' : 'Inactif' }}
                   </span>
                 </td>
                 <td class="right">
                   @if (u.role !== 'ADMIN') {
+                    @if (u.role === 'LIVREUR') {
+                      <button
+                        type="button"
+                        class="btn-secondary"
+                        (click)="inspectCourier(u)"
+                      >
+                        <mat-icon>folder_open</mat-icon>
+                        <span>{{ selectedCourier()?.id === u.id ? 'Fermer le dossier' : 'Examiner le dossier' }}</span>
+                      </button>
+                    }
                     <button
                       type="button"
                       class="toggle-btn"
@@ -214,7 +224,7 @@
                       (click)="toggleActive(u)"
                     >
                       <mat-icon>{{ u.actif ? 'block' : 'check_circle' }}</mat-icon>
-                      <span>{{ u.actif ? 'Désactiver' : 'Activer' }}</span>
+                      <span>{{ u.actif ? 'Désactiver' : u.role === 'LIVREUR' ? 'Valider' : 'Activer' }}</span>
                     </button>
                   } @else {
                     <span class="muted">Protégé</span>
@@ -227,4 +237,55 @@
       </div>
     }
   </section>
+
+  @if (selectedCourier(); as courier) {
+    <section class="panel documents-panel">
+      <header class="panel-header">
+        <div>
+          <h2>Dossier de {{ courier.nom }}</h2>
+          <p class="subtitle">Vérifiez les pièces justificatives avant d'activer le compte.</p>
+        </div>
+        <button type="button" class="btn-secondary" (click)="selectedCourier.set(null)">
+          <mat-icon>close</mat-icon>
+          <span>Fermer</span>
+        </button>
+      </header>
+
+      @if (loadingDocuments()) {
+        <p class="muted">Chargement des documents…</p>
+      } @else {
+        <div class="document-checklist">
+          @for (type of requiredCourierDocuments; track type) {
+            <span class="status-pill" [class.ok]="!missingCourierDocuments().includes(type)" [class.ko]="missingCourierDocuments().includes(type)">
+              <mat-icon>{{ missingCourierDocuments().includes(type) ? 'error_outline' : 'check_circle' }}</mat-icon>
+              {{ courierDocumentLabel(type) }}
+            </span>
+          }
+        </div>
+
+        @if (missingCourierDocuments().length > 0) {
+          <p class="muted">L'activation sera refusée tant que toutes les pièces obligatoires ne sont pas déposées.</p>
+        }
+
+        @if (courierDocuments().length === 0) {
+          <p class="muted">Aucun document transmis pour le moment.</p>
+        } @else {
+          <div class="document-list">
+            @for (doc of courierDocuments(); track doc.id) {
+              <div class="document-row toolbar">
+                <div>
+                  <strong>{{ courierDocumentLabel(doc.type) }}</strong>
+                  <small>{{ doc.nomFichier }} · {{ doc.uploadedAt | date: 'medium' }}</small>
+                </div>
+                <button type="button" class="btn-secondary" (click)="downloadCourierDocument(doc)">
+                  <mat-icon>download</mat-icon>
+                  <span>Télécharger</span>
+                </button>
+              </div>
+            }
+          </div>
+        }
+      }
+    </section>
+  }
 </div>

@@ -32,6 +32,7 @@ export class AdminSettingsPage implements OnInit {
 
   readonly settingsForm = this.fb.nonNullable.group({
     platformName: this.fb.nonNullable.control('Tawssila', Validators.required),
+    hubVille: this.fb.nonNullable.control('Casablanca', Validators.required),
     supportEmail: this.fb.nonNullable.control('', Validators.email),
     supportTelephone: this.fb.nonNullable.control(''),
     inAppNotificationsEnabled: this.fb.nonNullable.control(true),
@@ -68,6 +69,7 @@ export class AdminSettingsPage implements OnInit {
       next: (settings) => {
         this.settingsForm.patchValue({
           platformName: settings.platformName,
+          hubVille: settings.hubVille || 'Casablanca',
           supportEmail: settings.supportEmail ?? '',
           supportTelephone: settings.supportTelephone ?? '',
           inAppNotificationsEnabled: settings.inAppNotificationsEnabled,
@@ -102,6 +104,7 @@ export class AdminSettingsPage implements OnInit {
     const value = this.settingsForm.getRawValue();
     const settings: ApiPlatformSettings = {
       ...value,
+      hubVille: value.hubVille.trim() || 'Casablanca',
       supportEmail: value.supportEmail.trim() || null,
       supportTelephone: value.supportTelephone.trim() || null,
       legalName: value.legalName.trim() || null,
@@ -115,6 +118,7 @@ export class AdminSettingsPage implements OnInit {
       next: (updated) => {
         this.settingsForm.patchValue({
           platformName: updated.platformName,
+          hubVille: updated.hubVille || 'Casablanca',
           supportEmail: updated.supportEmail ?? '',
           supportTelephone: updated.supportTelephone ?? '',
           inAppNotificationsEnabled: updated.inAppNotificationsEnabled,

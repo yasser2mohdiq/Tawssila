@@ -9,7 +9,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
+import java.util.ArrayList;
 
 @Service
 @RequiredArgsConstructor
@@ -22,13 +22,19 @@ public class CustomUserDetailsService implements UserDetailsService {
         var utilisateur = utilisateurRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur introuvable: " + email));
 
-        var authority = new SimpleGrantedAuthority("ROLE_" + utilisateur.getRole().getNom().name());
+        String role = utilisateur.getRole().getNom().name();
+        var authorities = new ArrayList<SimpleGrantedAuthority>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_" + role));
+        boolean pendingDriver = "LIVREUR".equals(role) && !utilisateur.isActif();
+        if (pendingDriver) {
+            authorities.add(new SimpleGrantedAuthority("ROLE_LIVREUR_PENDING"));
+        }
 
         return User.builder()
                 .username(utilisateur.getEmail())
                 .password(utilisateur.getMotDePasse())
-                .authorities(List.of(authority))
-                .disabled(!utilisateur.isActif())
+                .authorities(authorities)
+                .disabled(!utilisateur.isActif() && !pendingDriver)
                 .build();
     }
 }

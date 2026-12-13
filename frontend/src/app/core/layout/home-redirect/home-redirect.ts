@@ -9,6 +9,6 @@ export class HomeRedirect implements OnInit {
 
   ngOnInit(): void {
     const user = this.auth.user();
-    void this.router.navigateByUrl(user ? this.auth.redirectForRole(user.role) : '/login');
+    void this.router.navigateByUrl(user ? this.auth.redirectForRole(user.role, user.actif) : '/login');
   }
 }

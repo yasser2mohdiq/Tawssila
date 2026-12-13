@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,6 +26,12 @@ public class CourierLocationController {
     public CourierLocationResponse update(Authentication authentication,
                                           @Valid @RequestBody CourierLocationRequest request) {
         return locationService.update(authentication.getName(), request);
+    }
+
+    @DeleteMapping("/api/livreur/localisation")
+    public ResponseEntity<Void> stopSharing(Authentication authentication) {
+        locationService.stopSharing(authentication.getName());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/api/client/commandes/{id}/position")

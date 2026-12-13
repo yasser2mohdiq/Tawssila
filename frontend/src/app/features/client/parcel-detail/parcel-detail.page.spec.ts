@@ -1,10 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { afterEach, vi } from 'vitest';
 import { ApiAvis, ApiCommande } from '../../../core/models/backend';
 import { ClientPortal } from '../../../core/services/client-portal';
 import { WorkspaceApi } from '../../../core/services/workspace-api';
+import { ConfirmDialog } from '../../../shared/confirm-dialog/confirm-dialog';
 import { ClientParcelDetailPage } from './parcel-detail.page';
 
 describe('ClientParcelDetailPage', () => {
@@ -26,6 +28,9 @@ describe('ClientParcelDetailPage', () => {
     clientDeliveryProofFile: vi.fn(() => of(new Blob())),
     createAvis: vi.fn(() => of(savedReview)),
     cancelOrder: vi.fn((id: number) => of({ ...order, id, statut: 'ANNULEE' as const })),
+  };
+  const mockMatDialog = {
+    open: vi.fn(() => ({ afterClosed: () => of(true) })),
   };
 
   const order: ApiCommande = {
@@ -57,6 +62,7 @@ describe('ClientParcelDetailPage', () => {
   beforeEach(async () => {
     currentOrder = order;
     vi.clearAllMocks();
+    mockMatDialog.open.mockImplementation(() => ({ afterClosed: () => of(true) }));
     const routeParams = convertToParamMap({ id: String(order.id) });
     await TestBed.configureTestingModule({
       imports: [ClientParcelDetailPage],
@@ -76,6 +82,7 @@ describe('ClientParcelDetailPage', () => {
           },
         },
         { provide: WorkspaceApi, useValue: mockWorkspaceApi },
+        { provide: MatDialog, useValue: mockMatDialog },
       ],
     }).compileComponents();
 
@@ -122,10 +129,18 @@ describe('ClientParcelDetailPage', () => {
 
     expect(fixture.nativeElement.textContent).toContain('Annuler cette commande');
 
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     component.cancel();
     fixture.detectChanges();
 
+    expect(mockMatDialog.open).toHaveBeenCalledWith(
+      ConfirmDialog,
+      expect.objectContaining({
+        data: expect.objectContaining({
+          title: 'Annuler cette commande ?',
+          confirmLabel: 'Oui, annuler',
+        }),
+      }),
+    );
     expect(mockWorkspaceApi.cancelOrder).toHaveBeenCalledWith(order.id);
     expect(component.order()?.statut).toBe('ANNULEE');
   });

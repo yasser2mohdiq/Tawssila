@@ -1,9 +1,11 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiCommande, ApiCommandeStatus } from '../../../core/models/backend';
 import { ClientPortal } from '../../../core/services/client-portal';
 import { WorkspaceApi } from '../../../core/services/workspace-api';
+import { ConfirmDialog } from '../../../shared/confirm-dialog/confirm-dialog';
 import { StatusChip } from '../../../shared/status-chip/status-chip';
 
 type StatusFilter = 'TOUTES' | ApiCommandeStatus;
@@ -21,12 +23,14 @@ const pageSize = 6;
 export class ClientParcelsPage implements OnInit {
   readonly portal = inject(ClientPortal);
   private readonly api = inject(WorkspaceApi);
+  private readonly dialog = inject(MatDialog);
 
   readonly orders = signal<ApiCommande[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly message = signal('');
   readonly cancellingOrderId = signal<number | null>(null);
+  readonly confirmingOrderId = signal<number | null>(null);
   readonly search = signal('');
   readonly status = signal<StatusFilter>('TOUTES');
   readonly page = signal(1);
@@ -104,8 +108,27 @@ export class ClientParcelsPage implements OnInit {
     if (
       !this.canCancel(order) ||
       this.cancellingOrderId() !== null ||
-      !window.confirm(`Annuler la commande #${order.id} ?`)
+      this.confirmingOrderId() !== null
     ) return;
+    this.confirmingOrderId.set(order.id);
+    this.dialog.open(ConfirmDialog, {
+      width: '480px',
+      maxWidth: 'calc(100vw - 32px)',
+      data: {
+        title: 'Annuler cette commande ?',
+        message: `Souhaitez-vous vraiment annuler la commande #${order.id} ?`,
+        note: 'Cette action est définitive. La commande ne pourra plus reprendre son traitement.',
+        cancelLabel: 'Garder ma commande',
+        confirmLabel: 'Oui, annuler',
+      },
+    }).afterClosed().subscribe((confirmed) => {
+      this.confirmingOrderId.set(null);
+      if (confirmed) this.cancelConfirmed(order);
+    });
+  }
+
+  private cancelConfirmed(order: ApiCommande): void {
+    if (!this.canCancel(order) || this.cancellingOrderId() !== null) return;
     this.error.set('');
     this.message.set('');
     this.cancellingOrderId.set(order.id);

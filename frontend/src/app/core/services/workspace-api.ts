@@ -96,6 +96,7 @@ export class WorkspaceApi {
     description?: string;
     modePaiement?: ApiModePaiement;
     distanceKm?: number | null;
+    poids?: number;
   }): Observable<ApiCommande> {
     return this.http.post<ApiCommande>(this.url('/client/commandes'), value);
   }
@@ -270,6 +271,10 @@ export class WorkspaceApi {
     return this.http.put<ApiCourierLocation>(this.url('/livreur/localisation'), value);
   }
 
+  stopCourierLocationSharing(): Observable<void> {
+    return this.http.delete<void>(this.url('/livreur/localisation'));
+  }
+
   clientCourierLocation(commandeId: number): Observable<ApiCourierLocation | null> {
     return this.http.get<ApiCourierLocation | null>(
       this.url(`/client/commandes/${commandeId}/position`),
@@ -301,6 +306,17 @@ export class WorkspaceApi {
     return this.http.get<ApiDocument[]>(this.url(`/dispatcher/livreurs/${id}/documents`));
   }
 
+  adminCourierDocuments(id: number): Observable<ApiDocument[]> {
+    return this.http.get<ApiDocument[]>(this.url(`/admin/users/livreurs/${id}/documents`));
+  }
+
+  downloadAdminCourierDocument(courierId: number, documentId: number): Observable<Blob> {
+    return this.http.get(
+      this.url(`/admin/users/livreurs/${courierId}/documents/${documentId}/file`),
+      { responseType: 'blob' },
+    );
+  }
+
   courierStats(id: number): Observable<ApiStatsLivreur> {
     return this.http.get<ApiStatsLivreur>(this.url(`/dispatcher/livreurs/${id}/stats`));
   }
@@ -313,13 +329,21 @@ export class WorkspaceApi {
     nom: string;
     tarifBase: number;
     prixParKm?: number | null;
+    region?: string | null;
+    niveauDistance?: ApiZone['niveauDistance'];
   }): Observable<ApiZone> {
     return this.http.post<ApiZone>(this.url('/dispatcher/zones'), value);
   }
 
   updateZone(
     id: number,
-    value: { nom: string; tarifBase: number; prixParKm?: number | null },
+    value: {
+      nom: string;
+      tarifBase: number;
+      prixParKm?: number | null;
+      region?: string | null;
+      niveauDistance?: ApiZone['niveauDistance'];
+    },
   ): Observable<ApiZone> {
     return this.http.put<ApiZone>(this.url(`/dispatcher/zones/${id}`), value);
   }

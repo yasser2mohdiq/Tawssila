@@ -1,0 +1,110 @@
+:host {
+  display: block;
+}
+
+.confirm-dialog {
+  padding: 28px;
+}
+
+.dialog-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.dialog-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  border-radius: 14px;
+  background: #fff1ed;
+  color: #b54735;
+}
+
+.dialog-icon mat-icon {
+  width: 26px;
+  height: 26px;
+  font-size: 26px;
+}
+
+.eyebrow {
+  margin: 0 0 5px;
+  color: #b54735;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+}
+
+h2[mat-dialog-title] {
+  margin: 0;
+  color: #102b4e;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.dialog-content {
+  margin: 20px 0 0;
+  padding: 0;
+  color: #526174;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.dialog-content > p {
+  margin: 0;
+}
+
+.dialog-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid #f3d9d3;
+  border-radius: 10px;
+  background: #fff8f6;
+  color: #805047;
+  font-size: 12px;
+}
+
+.dialog-note mat-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  font-size: 18px;
+}
+
+[mat-dialog-actions] {
+  gap: 10px;
+  margin: 24px 0 0;
+  padding: 0;
+}
+
+button[mat-stroked-button],
+.confirm-button {
+  min-height: 42px;
+  border-radius: 9px;
+  font-weight: 650;
+}
+
+.confirm-button {
+  background: #b42318 !important;
+  color: #fff !important;
+}
+
+.confirm-button mat-icon {
+  margin-right: 4px;
+}
+
+@media (max-width: 480px) {
+  .confirm-dialog {
+    padding: 22px;
+  }
+
+  [mat-dialog-actions] {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}

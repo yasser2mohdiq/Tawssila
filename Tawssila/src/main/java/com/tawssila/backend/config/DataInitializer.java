@@ -2,6 +2,7 @@ package com.tawssila.backend.config;
 
 import com.tawssila.backend.entity.*;
 import com.tawssila.backend.enums.RoleNom;
+import com.tawssila.backend.enums.NiveauDistance;
 import com.tawssila.backend.enums.StatutCommande;
 import com.tawssila.backend.enums.TypeVehicule;
 import com.tawssila.backend.repository.*;
@@ -15,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 @Configuration
 @RequiredArgsConstructor
@@ -45,6 +47,7 @@ public class DataInitializer {
         return args -> {
             seedRoles();
             seedAdmin();
+            seedMoroccanCities();
             if (!seedDemoData) {
                 return;
             }
@@ -122,6 +125,94 @@ public class DataInitializer {
             zone.setTarifBase(new BigDecimal(tarif));
             return zoneRepository.save(zone);
         });
+    }
+
+    private void seedMoroccanCities() {
+        List<CitySeed> cities = List.of(
+                new CitySeed("Casablanca", "Casablanca-Settat", NiveauDistance.MEME_VILLE),
+                new CitySeed("Mohammedia", "Casablanca-Settat", NiveauDistance.PROCHE),
+                new CitySeed("Benslimane", "Casablanca-Settat", NiveauDistance.PROCHE),
+                new CitySeed("Berrechid", "Casablanca-Settat", NiveauDistance.PROCHE),
+                new CitySeed("Settat", "Casablanca-Settat", NiveauDistance.PROCHE),
+                new CitySeed("Dar Bouazza", "Casablanca-Settat", NiveauDistance.PROCHE),
+                new CitySeed("El Jadida", "Casablanca-Settat", NiveauDistance.MOYEN),
+                new CitySeed("Sidi Bennour", "Casablanca-Settat", NiveauDistance.MOYEN),
+                new CitySeed("Rabat", "Rabat-Salé-Kénitra", NiveauDistance.PROCHE),
+                new CitySeed("Salé", "Rabat-Salé-Kénitra", NiveauDistance.PROCHE),
+                new CitySeed("Témara", "Rabat-Salé-Kénitra", NiveauDistance.PROCHE),
+                new CitySeed("Skhirat", "Rabat-Salé-Kénitra", NiveauDistance.MOYEN),
+                new CitySeed("Kénitra", "Rabat-Salé-Kénitra", NiveauDistance.MOYEN),
+                new CitySeed("Khémisset", "Rabat-Salé-Kénitra", NiveauDistance.MOYEN),
+                new CitySeed("Sidi Slimane", "Rabat-Salé-Kénitra", NiveauDistance.MOYEN),
+                new CitySeed("Sidi Kacem", "Rabat-Salé-Kénitra", NiveauDistance.MOYEN),
+                new CitySeed("Fès", "Fès-Meknès", NiveauDistance.MOYEN),
+                new CitySeed("Meknès", "Fès-Meknès", NiveauDistance.MOYEN),
+                new CitySeed("Ifrane", "Fès-Meknès", NiveauDistance.MOYEN),
+                new CitySeed("Sefrou", "Fès-Meknès", NiveauDistance.MOYEN),
+                new CitySeed("Taza", "Fès-Meknès", NiveauDistance.LOINTAIN),
+                new CitySeed("Taounate", "Fès-Meknès", NiveauDistance.MOYEN),
+                new CitySeed("El Hajeb", "Fès-Meknès", NiveauDistance.MOYEN),
+                new CitySeed("Marrakech", "Marrakech-Safi", NiveauDistance.MOYEN),
+                new CitySeed("Safi", "Marrakech-Safi", NiveauDistance.MOYEN),
+                new CitySeed("Essaouira", "Marrakech-Safi", NiveauDistance.LOINTAIN),
+                new CitySeed("Youssoufia", "Marrakech-Safi", NiveauDistance.MOYEN),
+                new CitySeed("Chichaoua", "Marrakech-Safi", NiveauDistance.MOYEN),
+                new CitySeed("El Kelaâ des Sraghna", "Marrakech-Safi", NiveauDistance.MOYEN),
+                new CitySeed("Béni Mellal", "Béni Mellal-Khénifra", NiveauDistance.MOYEN),
+                new CitySeed("Khouribga", "Béni Mellal-Khénifra", NiveauDistance.MOYEN),
+                new CitySeed("Khénifra", "Béni Mellal-Khénifra", NiveauDistance.MOYEN),
+                new CitySeed("Azilal", "Béni Mellal-Khénifra", NiveauDistance.MOYEN),
+                new CitySeed("Fquih Ben Salah", "Béni Mellal-Khénifra", NiveauDistance.MOYEN),
+                new CitySeed("Oujda", "Oriental", NiveauDistance.LOINTAIN),
+                new CitySeed("Nador", "Oriental", NiveauDistance.LOINTAIN),
+                new CitySeed("Berkane", "Oriental", NiveauDistance.LOINTAIN),
+                new CitySeed("Taourirt", "Oriental", NiveauDistance.LOINTAIN),
+                new CitySeed("Jerada", "Oriental", NiveauDistance.LOINTAIN),
+                new CitySeed("Guercif", "Oriental", NiveauDistance.LOINTAIN),
+                new CitySeed("Tanger", "Tanger-Tétouan-Al Hoceïma", NiveauDistance.LOINTAIN),
+                new CitySeed("Tétouan", "Tanger-Tétouan-Al Hoceïma", NiveauDistance.LOINTAIN),
+                new CitySeed("Larache", "Tanger-Tétouan-Al Hoceïma", NiveauDistance.MOYEN),
+                new CitySeed("Chefchaouen", "Tanger-Tétouan-Al Hoceïma", NiveauDistance.LOINTAIN),
+                new CitySeed("Al Hoceïma", "Tanger-Tétouan-Al Hoceïma", NiveauDistance.LOINTAIN),
+                new CitySeed("Ksar El Kébir", "Tanger-Tétouan-Al Hoceïma", NiveauDistance.MOYEN),
+                new CitySeed("Agadir", "Souss-Massa", NiveauDistance.LOINTAIN),
+                new CitySeed("Inezgane", "Souss-Massa", NiveauDistance.LOINTAIN),
+                new CitySeed("Taroudant", "Souss-Massa", NiveauDistance.LOINTAIN),
+                new CitySeed("Tiznit", "Souss-Massa", NiveauDistance.LOINTAIN),
+                new CitySeed("Tata", "Souss-Massa", NiveauDistance.LOINTAIN),
+                new CitySeed("Ouarzazate", "Drâa-Tafilalet", NiveauDistance.LOINTAIN),
+                new CitySeed("Errachidia", "Drâa-Tafilalet", NiveauDistance.LOINTAIN),
+                new CitySeed("Midelt", "Drâa-Tafilalet", NiveauDistance.LOINTAIN),
+                new CitySeed("Tinghir", "Drâa-Tafilalet", NiveauDistance.LOINTAIN),
+                new CitySeed("Zagora", "Drâa-Tafilalet", NiveauDistance.LOINTAIN),
+                new CitySeed("Guelmim", "Guelmim-Oued Noun", NiveauDistance.LOINTAIN),
+                new CitySeed("Tan-Tan", "Guelmim-Oued Noun", NiveauDistance.LOINTAIN),
+                new CitySeed("Sidi Ifni", "Guelmim-Oued Noun", NiveauDistance.LOINTAIN),
+                new CitySeed("Laâyoune", "Laâyoune-Sakia El Hamra", NiveauDistance.LOINTAIN),
+                new CitySeed("Boujdour", "Laâyoune-Sakia El Hamra", NiveauDistance.LOINTAIN),
+                new CitySeed("Es-Semara", "Laâyoune-Sakia El Hamra", NiveauDistance.LOINTAIN),
+                new CitySeed("Dakhla", "Dakhla-Oued Ed-Dahab", NiveauDistance.LOINTAIN)
+        );
+
+        for (CitySeed city : cities) {
+            Zone zone = zoneRepository.findByNomIgnoreCase(city.nom()).orElseGet(() -> {
+                Zone created = new Zone();
+                created.setNom(city.nom());
+                return created;
+            });
+            if (zone.getRegion() == null || zone.getRegion().isBlank()) {
+                zone.setRegion(city.region());
+            }
+            if (zone.getNiveauDistance() == null) {
+                zone.setNiveauDistance(city.niveauDistance());
+                zone.setTarifBase(city.niveauDistance().getTarifBase());
+                zone.setPrixParKm(null);
+            }
+            zoneRepository.save(zone);
+        }
+    }
+
+    private record CitySeed(String nom, String region, NiveauDistance niveauDistance) {
     }
 
     private Vehicule seedVehicule(TypeVehicule type, String matricule) {

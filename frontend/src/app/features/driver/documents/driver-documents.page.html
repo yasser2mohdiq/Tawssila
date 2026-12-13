@@ -1,4 +1,26 @@
 <div class="page-stack">
+  @if (user()?.role === 'LIVREUR' && user()?.actif === false) {
+    <section class="approval-banner" role="status">
+      <div class="approval-icon"><mat-icon>verified_user</mat-icon></div>
+      <div class="approval-copy">
+        <strong>Votre compte est en attente de validation</strong>
+        <p>Déposez les quatre pièces demandées. Un administrateur vérifiera votre dossier avant l'activation.</p>
+        <div class="required-documents">
+          @for (type of requiredDocumentTypes; track type) {
+            <span [class.submitted]="hasDocument(type)">
+              <mat-icon>{{ hasDocument(type) ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              {{ documentLabel(type) }}
+            </span>
+          }
+        </div>
+      </div>
+      <button type="button" class="btn-secondary" (click)="checkApproval()">
+        <mat-icon>refresh</mat-icon>
+        <span>Vérifier le statut</span>
+      </button>
+    </section>
+  }
+
   @if (message()) {
     <div class="alert success" role="status">{{ message() }}</div>
   }
@@ -18,7 +40,7 @@
       </button>
     </header>
 
-    <form class="upload-row" (ngSubmit)="upload()">
+    <form class="upload-row" (ngSubmit)="upload(fileInput)">
       <label>
         <span>Type de document</span>
         <select [ngModel]="docType()" (ngModelChange)="docType.set($event)" name="docType">
@@ -30,8 +52,8 @@
       </label>
 
       <label>
-        <span>Fichier (PDF, PNG, JPG)</span>
-        <input type="file" (change)="onFileSelected($event)" />
+        <span>Fichier (PDF, PNG, JPG — 5 Mo max.)</span>
+        <input #fileInput type="file" accept=".pdf,.png,.jpg,.jpeg" (change)="onFileSelected($event)" />
       </label>
 
       <button type="submit" class="btn-primary" [disabled]="uploading() || !selectedFile()">
@@ -58,7 +80,7 @@
           <tbody>
             @for (doc of documents(); track doc.id) {
               <tr>
-                <td><span class="doc-pill">{{ doc.type }}</span></td>
+                <td><span class="doc-pill">{{ documentLabel(doc.type) }}</span></td>
                 <td><strong>{{ doc.nomFichier }}</strong></td>
                 <td>{{ doc.uploadedAt | date: 'medium' }}</td>
                 <td class="right">

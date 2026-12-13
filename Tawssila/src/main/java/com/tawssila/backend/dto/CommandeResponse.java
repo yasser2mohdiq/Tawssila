@@ -22,6 +22,7 @@ public record CommandeResponse(
         StatutCommande statut,
         BigDecimal tarif,
         BigDecimal distanceKm,
+        BigDecimal poids,
         Instant creeLe,
         Instant assigneeLe,
         Instant demarreeLe,
