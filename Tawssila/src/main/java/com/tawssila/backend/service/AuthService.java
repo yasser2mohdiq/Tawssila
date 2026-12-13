@@ -13,6 +13,7 @@ import com.tawssila.backend.exception.EmailAlreadyUsedException;
 import com.tawssila.backend.exception.InvalidRoleException;
 import com.tawssila.backend.exception.ResourceNotFoundException;
 import com.tawssila.backend.repository.EmailVerificationTokenRepository;
+import com.tawssila.backend.repository.DocumentLivreurRepository;
 import com.tawssila.backend.repository.PasswordResetTokenRepository;
 import com.tawssila.backend.repository.RefreshTokenRepository;
 import com.tawssila.backend.repository.RoleRepository;
@@ -45,6 +46,7 @@ public class AuthService {
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     private final NotificationService notificationService;
     private final ApplicationEventPublisher eventPublisher;
+    private final DocumentLivreurRepository documentLivreurRepository;
 
     @Value("${app.frontend-url:http://localhost:4200}")
     private String frontendUrl;
@@ -133,7 +135,8 @@ public class AuthService {
         Utilisateur utilisateur;
         if (roleNom == RoleNom.LIVREUR) {
             Livreur livreur = new Livreur();
-            livreur.setDisponible(true);
+            livreur.setDisponible(false);
+            livreur.setActif(false);
             utilisateur = livreur;
         } else {
             utilisateur = new Utilisateur();
@@ -162,6 +165,19 @@ public class AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable: " + id));
         if (utilisateur.getEmail().equals(currentEmail) && !actif) {
             throw new InvalidRoleException("Vous ne pouvez pas désactiver votre propre compte");
+        }
+        if (actif && utilisateur instanceof Livreur livreur) {
+            var uploadedTypes = documentLivreurRepository
+                    .findByLivreurIdOrderByUploadedAtDesc(livreur.getId()).stream()
+                    .map(document -> document.getType())
+                    .collect(java.util.stream.Collectors.toSet());
+            var missingTypes = DocumentLivreurService.TYPES_REQUIS.stream()
+                    .filter(type -> !uploadedTypes.contains(type))
+                    .toList();
+            if (!missingTypes.isEmpty()) {
+                throw new InvalidRoleException(
+                        "Activation impossible. Documents manquants : " + String.join(", ", missingTypes));
+            }
         }
         utilisateur.setActif(actif);
         if (actif && utilisateur instanceof Livreur livreur) {
@@ -244,7 +260,8 @@ public class AuthService {
         String role = utilisateur.getRole().getNom().name();
         String token = jwtService.generateToken(utilisateur.getEmail(), role);
         String refreshToken = genererRefreshToken(utilisateur);
-        return new AuthResponse(token, refreshToken, utilisateur.getEmail(), utilisateur.getNom(), role);
+        return new AuthResponse(
+                token, refreshToken, utilisateur.getEmail(), utilisateur.getNom(), role, utilisateur.isActif());
     }
 
     private String genererRefreshToken(Utilisateur utilisateur) {

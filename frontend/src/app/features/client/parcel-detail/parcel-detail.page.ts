@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import * as QRCode from 'qrcode';
@@ -10,6 +11,7 @@ import { ClientPortal } from '../../../core/services/client-portal';
 import { WorkspaceApi } from '../../../core/services/workspace-api';
 import { StatusChip } from '../../../shared/status-chip/status-chip';
 import { StatusTimelineComponent } from '../../../shared/components/status-timeline/status-timeline';
+import { ConfirmDialog } from '../../../shared/confirm-dialog/confirm-dialog';
 import { forkJoin } from 'rxjs';
 
 const incidentTypes: ApiTypeIncident[] = [
@@ -33,6 +35,7 @@ export class ClientParcelDetailPage implements OnDestroy, OnInit {
   private readonly fb = inject(FormBuilder);
   readonly portal = inject(ClientPortal);
   private readonly api = inject(WorkspaceApi);
+  private readonly dialog = inject(MatDialog);
 
   readonly order = signal<ApiCommande | null>(null);
   readonly history = signal<HistoriqueStatut[]>([]);
@@ -45,6 +48,7 @@ export class ClientParcelDetailPage implements OnDestroy, OnInit {
   readonly error = signal('');
   readonly message = signal('');
   readonly cancelling = signal(false);
+  readonly confirmingCancellation = signal(false);
   readonly qrDataUrl = signal<string | null>(null);
   readonly qrError = signal('');
   readonly proofLoading = signal(false);
@@ -209,10 +213,29 @@ export class ClientParcelDetailPage implements OnDestroy, OnInit {
       !order ||
       !this.canCancel(order) ||
       this.cancelling() ||
-      !window.confirm(`Annuler la commande #${order.id} ?`)
+      this.confirmingCancellation()
     ) {
       return;
     }
+    this.confirmingCancellation.set(true);
+    this.dialog.open(ConfirmDialog, {
+      width: '480px',
+      maxWidth: 'calc(100vw - 32px)',
+      data: {
+        title: 'Annuler cette commande ?',
+        message: `Souhaitez-vous vraiment annuler la commande #${order.id} ?`,
+        note: 'Cette action est définitive. La commande ne pourra plus reprendre son traitement.',
+        cancelLabel: 'Garder ma commande',
+        confirmLabel: 'Oui, annuler',
+      },
+    }).afterClosed().subscribe((confirmed) => {
+      this.confirmingCancellation.set(false);
+      if (confirmed) this.cancelConfirmed(order);
+    });
+  }
+
+  private cancelConfirmed(order: ApiCommande): void {
+    if (!this.canCancel(order) || this.cancelling()) return;
     this.error.set('');
     this.message.set('');
     this.cancelling.set(true);

@@ -14,6 +14,8 @@ public record CreateCommandeRequest(
         String description,
         ModePaiement modePaiement,
         @DecimalMin(value = "0.0", inclusive = false)
-        BigDecimal distanceKm
+        BigDecimal distanceKm,
+        @DecimalMin(value = "0.0", inclusive = false)
+        BigDecimal poids
 ) {
 }

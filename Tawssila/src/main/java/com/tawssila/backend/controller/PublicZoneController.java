@@ -18,6 +18,6 @@ public class PublicZoneController {
 
     @GetMapping
     public List<ZoneResponse> lister() {
-        return zoneService.lister();
+        return zoneService.listerVilles();
     }
 }

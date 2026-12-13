@@ -34,6 +34,13 @@
             }
           </label>
           <label>
+            Ville du hub d’expédition
+            <input formControlName="hubVille" autocomplete="address-level2" required />
+            @if (settingsForm.controls.hubVille.touched && settingsForm.controls.hubVille.invalid) {
+              <small>La ville du hub est obligatoire.</small>
+            }
+          </label>
+          <label>
             E-mail de support
             <input type="email" formControlName="supportEmail" autocomplete="email" />
             @if (settingsForm.controls.supportEmail.touched && settingsForm.controls.supportEmail.invalid) {
@@ -49,6 +56,10 @@
             <input value="MAD · Dirham marocain" disabled />
           </label>
         </div>
+        <p class="security-note">
+          Casablanca est utilisée par défaut. Après un changement de hub, vérifiez les niveaux de
+          distance des villes dans le module Zones.
+        </p>
 
         <div class="legal-fields">
           <div class="legal-heading">

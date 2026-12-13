@@ -21,4 +21,8 @@ describe('Login', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('does not show internal demo-account guidance', () => {
+    expect(fixture.nativeElement.textContent).not.toContain('BACKEND_TODO.md');
+  });
 });

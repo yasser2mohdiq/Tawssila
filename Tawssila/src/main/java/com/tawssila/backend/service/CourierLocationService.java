@@ -6,7 +6,6 @@ import com.tawssila.backend.entity.Commande;
 import com.tawssila.backend.entity.CourierLocation;
 import com.tawssila.backend.entity.Livreur;
 import com.tawssila.backend.enums.StatutCommande;
-import com.tawssila.backend.exception.InvalidCommandeStateException;
 import com.tawssila.backend.exception.ResourceNotFoundException;
 import com.tawssila.backend.repository.ClientRepository;
 import com.tawssila.backend.repository.CommandeRepository;
@@ -34,11 +33,6 @@ public class CourierLocationService {
     public CourierLocationResponse update(String livreurEmail, CourierLocationRequest request) {
         Livreur livreur = livreurRepository.findByEmail(livreurEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Livreur introuvable"));
-        if (!commandeRepository.existsByLivreurIdAndStatut(livreur.getId(), StatutCommande.EN_COURS)) {
-            throw new InvalidCommandeStateException(
-                    "La position ne peut être partagée que pendant une livraison en cours");
-        }
-
         CourierLocation location = locationRepository.findByLivreurId(livreur.getId())
                 .orElseGet(CourierLocation::new);
         location.setLivreur(livreur);
@@ -46,6 +40,13 @@ public class CourierLocationService {
         location.setLongitude(BigDecimal.valueOf(request.longitude()));
         location.setUpdatedAt(Instant.now());
         return toResponse(locationRepository.save(location));
+    }
+
+    @Transactional
+    public void stopSharing(String livreurEmail) {
+        Livreur livreur = livreurRepository.findByEmail(livreurEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Livreur introuvable"));
+        locationRepository.findByLivreurId(livreur.getId()).ifPresent(locationRepository::delete);
     }
 
     @Transactional(readOnly = true)

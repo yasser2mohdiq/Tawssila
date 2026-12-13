@@ -1,0 +1,31 @@
+<section class="confirm-dialog">
+  <header class="dialog-heading">
+    <span class="dialog-icon" aria-hidden="true">
+      <mat-icon>warning_amber</mat-icon>
+    </span>
+    <div>
+      <p class="eyebrow">CONFIRMATION</p>
+      <h2 mat-dialog-title>{{ data.title }}</h2>
+    </div>
+  </header>
+
+  <div mat-dialog-content class="dialog-content">
+    <p>{{ data.message }}</p>
+    @if (data.note) {
+      <div class="dialog-note">
+        <mat-icon aria-hidden="true">info_outline</mat-icon>
+        <span>{{ data.note }}</span>
+      </div>
+    }
+  </div>
+
+  <div mat-dialog-actions align="end">
+    <button mat-stroked-button type="button" (click)="close(false)">
+      {{ data.cancelLabel || 'Retour' }}
+    </button>
+    <button mat-flat-button type="button" class="confirm-button" (click)="close(true)">
+      <mat-icon aria-hidden="true">close</mat-icon>
+      {{ data.confirmLabel }}
+    </button>
+  </div>
+</section>

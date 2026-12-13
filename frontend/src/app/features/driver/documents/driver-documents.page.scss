@@ -8,6 +8,64 @@
   gap: 18px;
 }
 
+.approval-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #fed7aa;
+  border-radius: 14px;
+  background: #fff7ed;
+  color: #9a3412;
+
+  .approval-icon {
+    display: grid;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 12px;
+    background: #ffedd5;
+    color: #c2410c;
+  }
+
+  .approval-copy {
+    flex: 1;
+    min-width: 0;
+  }
+
+  p {
+    margin: 4px 0 12px;
+    color: #7c2d12;
+    font-size: 13px;
+  }
+}
+
+.required-documents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #9a3412;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .submitted {
+    color: #15803d;
+  }
+
+  mat-icon {
+    width: 17px;
+    height: 17px;
+    font-size: 17px;
+  }
+}
+
 .panel {
   background: var(--card, #ffffff);
   border: 1px solid var(--border, #e5e7eb);

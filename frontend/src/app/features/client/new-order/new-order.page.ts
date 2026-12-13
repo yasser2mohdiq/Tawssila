@@ -50,12 +50,7 @@ export class ClientNewOrderPage implements OnInit {
 
   ngOnInit(): void {
     this.api.zones().subscribe({
-      next: (zones) => {
-        this.zones.set(zones);
-        if (zones.length && this.form.controls.zoneId.value === 0) {
-          this.form.controls.zoneId.setValue(zones[0].id);
-        }
-      },
+      next: (zones) => this.zones.set(zones),
       error: () => this.error.set('Impossible de charger les zones tarifaires.'),
     });
     this.api.adresses().subscribe({
@@ -67,8 +62,8 @@ export class ClientNewOrderPage implements OnInit {
   next(): void {
     this.error.set('');
     const controlsByStep = [
-      ['adresseDepart', 'zoneId'],
-      ['destinataireNom', 'destinataireTelephone', 'adresseArrivee'],
+      ['adresseDepart'],
+      ['destinataireNom', 'destinataireTelephone', 'adresseArrivee', 'zoneId'],
       ['typeColis', 'poids', 'dimensions'],
     ] as const;
     const controls = controlsByStep[this.step()];
@@ -118,6 +113,7 @@ export class ClientNewOrderPage implements OnInit {
         description: packageDescription,
         modePaiement: value.modePaiement,
         distanceKm: value.distanceKm,
+        poids: value.poids,
       })
       .subscribe({
         next: (order) => {
@@ -143,6 +139,12 @@ export class ClientNewOrderPage implements OnInit {
   estimatedPrice(): number {
     const zone = this.selectedZone();
     const distance = this.form.controls.distanceKm.value ?? 0;
-    return zone ? zone.tarifBase + distance * (zone.prixParKm ?? 0) : 0;
+    const billedExtraKg = Math.ceil(Math.max(0, this.form.controls.poids.value - 5));
+    const distanceCharge = zone?.niveauDistance ? 0 : distance * (zone?.prixParKm ?? 0);
+    return zone ? zone.tarifBase + distanceCharge + billedExtraKg * 5 : 0;
+  }
+
+  weightSurcharge(): number {
+    return Math.ceil(Math.max(0, this.form.controls.poids.value - 5)) * 5;
   }
 }
