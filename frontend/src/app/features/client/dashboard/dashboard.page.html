@@ -61,9 +61,9 @@
         @if (trackingOrder()) {
           <div class="map-preview">
             <div #liveMap class="leaflet-map" aria-label="Position GPS du livreur sur la carte"></div>
-            @if (!liveLocation()) {
+            @if (!liveLocation() && !locationError()) {
               <div class="map-location-empty">
-                {{ locationLoading() ? 'Recherche de la position…' : 'Le livreur doit activer le partage GPS.' }}
+                {{ locationLoading() ? 'Recherche de la position…' : 'En attente d’une position GPS récente du livreur.' }}
               </div>
             }
           </div>

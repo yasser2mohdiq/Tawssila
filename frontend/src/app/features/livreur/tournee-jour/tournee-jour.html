@@ -74,7 +74,7 @@
         <strong>Position GPS</strong>
         <span>
           {{ location.sharing()
-            ? 'Le partage reste actif jusqu’à ce que vous l’arrêtiez. Visible par le client pendant une livraison en cours.'
+            ? (location.confirmed() ? 'Position transmise au serveur. Gardez cette page ouverte.' : 'En attente de confirmation GPS…')
             : 'Démarrez une livraison pour partager votre position avec le client.' }}
         </span>
         @if (location.error()) { <small role="alert">{{ location.error() }}</small> }

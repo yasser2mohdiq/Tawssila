@@ -38,7 +38,31 @@ describe('CourierLocation', () => {
   });
 
   afterEach(() => {
+    service.stop();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it('refreshes stationary positions, ignores late fixes and allows immediate restart', () => {
+    vi.useFakeTimers();
+    const fix = { coords: { latitude: 34, longitude: -6 } } as GeolocationPosition;
+    const gps = navigator.geolocation;
+    gps.getCurrentPosition = vi.fn(success => success(fix));
+    const upload = TestBed.inject(WorkspaceApi).updateCourierLocation;
+    service.start();
+    expect(service.confirmed()).toBe(false);
+    const send = vi.mocked(gps.watchPosition).mock.calls[0][0];
+    send(fix);
+    expect(service.confirmed()).toBe(true);
+    vi.advanceTimersByTime(150000);
+    expect(upload).toHaveBeenCalledTimes(6);
+    service.stop();
+    vi.advanceTimersByTime(30000);
+    send(fix);
+    expect(upload).toHaveBeenCalledTimes(6);
+    service.start();
+    vi.mocked(gps.watchPosition).mock.calls[1][0](fix);
+    expect(upload).toHaveBeenCalledTimes(7);
   });
 
   it('keeps sharing active after a temporary geolocation error until explicitly stopped', () => {

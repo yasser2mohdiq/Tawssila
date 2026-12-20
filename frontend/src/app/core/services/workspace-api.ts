@@ -197,8 +197,8 @@ export class WorkspaceApi {
     return this.http.post<ApiCommande>(this.url(`/livreur/commandes/${id}/livrer`), {});
   }
 
-  todayTour(): Observable<ApiTournee> {
-    return this.http.get<ApiTournee>(this.url('/livreur/tournees/aujourdhui'));
+  todayTour(): Observable<ApiTournee | null> {
+    return this.http.get<ApiTournee | null>(this.url('/livreur/tournees/aujourdhui'));
   }
 
   tourAction(action: 'demarrer' | 'terminer'): Observable<ApiTournee> {
