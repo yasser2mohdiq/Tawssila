@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,8 +32,10 @@ public class TourneeController {
     }
 
     @GetMapping("/api/livreur/tournees/aujourdhui")
-    public TourneeResponse aujourdhui(Authentication authentication) {
-        return tourneeService.tourneeAujourdhui(authentication.getName());
+    public ResponseEntity<TourneeResponse> aujourdhui(Authentication authentication) {
+        return tourneeService.tourneeAujourdhui(authentication.getName())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PostMapping("/api/livreur/tournees/demarrer")

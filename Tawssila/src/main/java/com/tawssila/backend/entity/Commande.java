@@ -50,6 +50,9 @@ public class Commande {
     @Column(precision = 8, scale = 2)
     private BigDecimal distanceKm;
 
+    @Column(precision = 8, scale = 2)
+    private BigDecimal poids;
+
     @Column(nullable = false, updatable = false)
     private Instant creeLe;
 

@@ -28,7 +28,7 @@ export class Register {
     this.loading.set(true); this.error.set('');
     const value = this.form.getRawValue();
     this.auth.register({ nom: value.nom, email: value.email, password: value.password, telephone: value.telephone, role: value.role, cin: value.role === 'LIVREUR' ? value.cin : undefined, adresse: value.role === 'CLIENT' ? value.adresse : undefined }).subscribe({
-      next: user => void this.router.navigateByUrl(this.auth.redirectForRole(user.role)),
+      next: user => void this.router.navigateByUrl(this.auth.redirectForRole(user.role, user.actif)),
       error: (cause: HttpErrorResponse) => { this.loading.set(false); const fieldErrors = cause.error?.fieldErrors as Record<string, string> | undefined; if (fieldErrors) for (const [field, message] of Object.entries(fieldErrors)) { const control = this.form.get(field === 'motDePasse' ? 'password' : field); if (control) control.setErrors({ ...control.errors, server: message }); } this.error.set(this.messageFor(cause)); },
     });
   }

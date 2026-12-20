@@ -12,4 +12,9 @@ describe('Auth', () => {
   it('should be created', () => {
     expect(service).toBeTruthy();
   });
+
+  it('routes pending drivers to document submission', () => {
+    expect(service.redirectForRole('LIVREUR', false)).toBe('/driver/documents');
+    expect(service.redirectForRole('LIVREUR', true)).toBe('/livreur/tournee');
+  });
 });

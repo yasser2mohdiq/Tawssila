@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -97,12 +98,11 @@ public class TourneeService {
     }
 
     @Transactional(readOnly = true)
-    public TourneeResponse tourneeAujourdhui(String livreurEmail) {
+    public Optional<TourneeResponse> tourneeAujourdhui(String livreurEmail) {
         Livreur livreur = livreurRepository.findByEmail(livreurEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Livreur introuvable"));
-        Tournee tournee = tourneeRepository.findByLivreurIdAndDate(livreur.getId(), LocalDate.now())
-                .orElseThrow(() -> new ResourceNotFoundException("Aucune tournée aujourd'hui"));
-        return toResponse(tournee);
+        return tourneeRepository.findByLivreurIdAndDate(livreur.getId(), LocalDate.now())
+                .map(this::toResponse);
     }
 
     @Transactional

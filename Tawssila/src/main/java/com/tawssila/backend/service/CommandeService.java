@@ -26,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
@@ -38,6 +39,7 @@ public class CommandeService {
     private final ClientRepository clientRepository;
     private final LivreurRepository livreurRepository;
     private final ZoneRepository zoneRepository;
+    private final TarificationService tarificationService;
     private final HistoriqueStatutRepository historiqueStatutRepository;
     private final PaiementRepository paiementRepository;
     private final NotificationService notificationService;
@@ -61,7 +63,8 @@ public class CommandeService {
         commande.setAdresseArrivee(request.adresseArrivee().trim());
         commande.setDescription(blankToNull(request.description()));
         commande.setDistanceKm(request.distanceKm());
-        commande.setTarif(calculerTarif(zone, request.distanceKm()));
+        commande.setPoids(request.poids() != null ? request.poids() : BigDecimal.ONE);
+        commande.setTarif(tarificationService.calculer(zone, request.poids(), request.distanceKm()));
         commande.setStatut(StatutCommande.CREEE);
 
         Commande saved = commandeRepository.save(commande);
@@ -389,13 +392,6 @@ public class CommandeService {
                 .orElseThrow(() -> new ResourceNotFoundException("Livreur introuvable"));
     }
 
-    private java.math.BigDecimal calculerTarif(Zone zone, java.math.BigDecimal distanceKm) {
-        if (distanceKm != null && zone.getPrixParKm() != null) {
-            return zone.getTarifBase().add(zone.getPrixParKm().multiply(distanceKm));
-        }
-        return zone.getTarifBase();
-    }
-
     private static String blankToNull(String value) {
         if (value == null || value.isBlank()) {
             return null;
@@ -419,6 +415,7 @@ public class CommandeService {
                 commande.getStatut(),
                 commande.getTarif(),
                 commande.getDistanceKm(),
+                commande.getPoids(),
                 commande.getCreeLe(),
                 commande.getAssigneeLe(),
                 commande.getDemarreeLe(),

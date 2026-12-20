@@ -69,23 +69,26 @@
         <strong>{{ stops().length }}</strong><span>Arrêts au total</span>
       </div>
     </div>
-    @if (hasActiveDelivery()) {
-      <div class="location-share">
-        <div>
-          <strong>Position GPS</strong>
-          <span>Partagée uniquement pendant une livraison en cours.</span>
-          @if (location.error()) { <small role="alert">{{ location.error() }}</small> }
-        </div>
-        <button
-          class="secondary"
-          type="button"
-          (click)="toggleLocationSharing()"
-          [attr.aria-pressed]="location.sharing()"
-        >
-          {{ location.sharing() ? 'Arrêter le partage' : 'Partager ma position' }}
-        </button>
+    <div class="location-share">
+      <div>
+        <strong>Position GPS</strong>
+        <span>
+          {{ location.sharing()
+            ? (location.confirmed() ? 'Position transmise au serveur. Gardez cette page ouverte.' : 'En attente de confirmation GPS…')
+            : 'Démarrez une livraison pour partager votre position avec le client.' }}
+        </span>
+        @if (location.error()) { <small role="alert">{{ location.error() }}</small> }
       </div>
-    }
+      <button
+        class="secondary"
+        type="button"
+        (click)="toggleLocationSharing()"
+        [attr.aria-pressed]="location.sharing()"
+        [disabled]="!location.sharing() && !hasActiveDelivery()"
+      >
+        {{ location.sharing() ? 'Arrêter le partage' : 'Partager ma position' }}
+      </button>
+    </div>
     @if (tour(); as currentTour) {
       <div class="tour-actions">
         <p>

@@ -5,6 +5,7 @@ public record AuthResponse(
         String refreshToken,
         String email,
         String nom,
-        String role
+        String role,
+        boolean actif
 ) {
 }

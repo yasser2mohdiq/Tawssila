@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import * as L from 'leaflet';
-import { interval, startWith, Subscription, switchMap } from 'rxjs';
+import { catchError, EMPTY, interval, startWith, Subscription, switchMap } from 'rxjs';
 import { ApiCommande, ApiCommandeStatus, ApiCourierLocation } from '../../../core/models/backend';
 import { Statut } from '../../../core/models/entities';
 import { ClientPortal } from '../../../core/services/client-portal';
@@ -129,10 +129,17 @@ export class ClientDashboardPage implements AfterViewInit, OnDestroy, OnInit {
   private startLocationPolling(orderId: number): void {
     this.locationSubscription?.unsubscribe();
     this.locationLoading.set(true);
-    this.locationSubscription = interval(12000)
+    this.locationSubscription = interval(5000)
       .pipe(
         startWith(0),
-        switchMap(() => this.api.clientCourierLocation(orderId)),
+        switchMap(() => this.api.clientCourierLocation(orderId).pipe(
+          catchError(() => {
+            this.liveLocation.set(null);
+            this.locationError.set('Position indisponible. Nouvelle tentative automatique.');
+            this.locationLoading.set(false);
+            return EMPTY;
+          }),
+        )),
       )
       .subscribe({
         next: (location) => {
@@ -140,10 +147,7 @@ export class ClientDashboardPage implements AfterViewInit, OnDestroy, OnInit {
           this.locationError.set('');
           this.locationLoading.set(false);
         },
-        error: () => {
-          this.locationError.set('Impossible de récupérer la position du livreur.');
-          this.locationLoading.set(false);
-        },
+
       });
   }
 

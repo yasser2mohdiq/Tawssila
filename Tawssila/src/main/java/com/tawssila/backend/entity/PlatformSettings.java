@@ -21,6 +21,9 @@ public class PlatformSettings {
     @Column(nullable = false, length = 120)
     private String platformName;
 
+    @Column(length = 100)
+    private String hubVille = "Casablanca";
+
     @Column(length = 254)
     private String supportEmail;
 

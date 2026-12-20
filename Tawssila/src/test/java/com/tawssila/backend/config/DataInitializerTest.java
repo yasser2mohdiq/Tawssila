@@ -7,13 +7,17 @@ import com.tawssila.backend.repository.RoleRepository;
 import com.tawssila.backend.repository.UtilisateurRepository;
 import com.tawssila.backend.repository.VehiculeRepository;
 import com.tawssila.backend.repository.ZoneRepository;
+import com.tawssila.backend.entity.Zone;
+import com.tawssila.backend.enums.NiveauDistance;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.lang.reflect.Field;
+import org.mockito.ArgumentCaptor;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -38,7 +42,13 @@ class DataInitializerTest {
         initializer.initData().run();
 
         verify(users).existsByEmail("admin@example.com");
-        verifyNoInteractions(zones, vehicles, clients, couriers, commands);
+        ArgumentCaptor<Zone> seededZones = ArgumentCaptor.forClass(Zone.class);
+        verify(zones, atLeastOnce()).save(seededZones.capture());
+        assertTrue(seededZones.getAllValues().stream().anyMatch(zone ->
+                zone.getNom().equals("Rabat")
+                        && zone.getRegion().equals("Rabat-Salé-Kénitra")
+                        && zone.getNiveauDistance() == NiveauDistance.PROCHE));
+        verifyNoInteractions(vehicles, clients, couriers, commands);
     }
 
     @Test
